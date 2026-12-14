@@ -11,6 +11,16 @@ python3 -m venv .venv
 
 The tests create a temporary state directory and generated fixture media. The suite uses mocked provider responses for scenarios such as cancellation, expired credentials, and some uncertain delivery outcomes. Passing mocked tests establishes behavior for those fixtures, not provider approval or actual delivery.
 
+## Clean-checkout evidence: 14 December 2026
+
+Tested runtime tree at `c9306871a4a9968cc1ab82aecb7c4710d4810854` on Linux with Python 3.12.16, FFmpeg 7.1.6 and pytest 9.2.0. The app's pinned runtime packages came from PyPI wheels and were installed in a disposable virtual environment. The test process used temporary state, a clean environment with no provider credentials, and blocked outbound IPv4/IPv6 socket connections in Python.
+
+- `test_desk.py`: **38 passed, no skips**, 9.03 seconds. This exercises the authenticated Flask test client and dry-run worker logic against local SQLite, including simulated delivery and manual handoff. It does not prove live provider publishing or a browser session with separately launched services.
+- `preview.py`: generated both portable HTML files, `QFold.html` (20,012,879 bytes) and `QFold-Channels.html` (1,405,075 bytes). Both were checked for HTML content and embedded media; playback and interaction were not verified in a browser during this run.
+- No production deployment, provider login, or Cloud account was used.
+
+This evidence applies to the existing checkout with its demo asset set. A smaller rights-cleared distribution must be tested again with its final assets.
+
 ## Browser checks
 
 With Python Playwright and a working system Chromium executable named `chromium`:
