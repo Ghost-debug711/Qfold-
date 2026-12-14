@@ -14,7 +14,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from providers import *
 from validation import validate, prepare
-import logging, hmac
+import logging, hmac, channels, json
 
 logging.disable(logging.CRITICAL)
 app = Flask(__name__)
@@ -36,7 +36,9 @@ def local(ts, fmt="%a %d %b %Y · %H:%M"):
 
 @app.before_request
 def guard():
-    if request.endpoint in ("static", "fetch"):
+    if request.endpoint in ("static", "fetch", "mcp") or (
+        request.path == "/mcp" and not request.endpoint
+    ):
         return
     if request.endpoint != "login" and not session.get("owner"):
         return redirect("/login")
@@ -105,15 +107,29 @@ def asset(file):
 
 @app.post("/connect/<p>")
 def connect(p):
-    if p not in scopes or not configured(p):
+    if (p not in scopes and p not in extra) or not configured(p):
         abort(400)
+    if p == "tg":
+        try:
+            save_account(p, channels.connect(p))
+        except Exception as e:
+            flash(
+                str(e)
+                if isinstance(e, Fault)
+                else "Telegram verification failed. Check the channel and bot settings."
+            )
+        return redirect("/#connections")
     state = secrets.token_urlsafe()
     verifier = secrets.token_urlsafe(48)
     session["oauth"] = [p, state, verifier]
     with db() as c:
         c.execute("delete from nonces where expires<=?", (now(),))
         c.execute("insert into nonces values(?,?)", (state, now() + 600))
-    return redirect(authorize(p, state, verifier))
+    return redirect(
+        channels.authorization(p, state)
+        if p in extra
+        else authorize(p, state, verifier)
+    )
 
 
 @app.get("/callback/<p>")
@@ -131,21 +147,29 @@ def finish(p):
         ).rowcount:
             abort(403)
     try:
-        record = exchange(p, request.args["code"], auth[2])
-        with db() as c:
-            c.execute("insert or replace into accounts values(?,?,?, ?,?)", record)
-            c.execute(
-                "update jobs set state='scheduled',next=?,note='' where state='reconnect' and p=? and target=?",
-                (now(), p, record[1]),
-            )
-        flash("Connected @" + record[2])
+        record = (
+            channels.connect(p, request.args["code"])
+            if p in extra
+            else exchange(p, request.args["code"], auth[2])
+        )
+        save_account(p, record)
     except Exception as e:
         flash(
             str(e)
             if isinstance(e, Fault)
-            else "Connection failed. Allow publishing access and use a professional profile for Instagram."
+            else "Connection failed. Check your permissions and account type."
         )
     return redirect("/#connections")
+
+
+def save_account(p, record):
+    with db() as c:
+        c.execute("insert or replace into accounts values(?,?,?, ?,?)", record)
+        c.execute(
+            "update jobs set state='scheduled',next=?,note='' where state='reconnect' and p=? and target=?",
+            (now(), p, record[1]),
+        )
+    flash("Connected · " + record[2])
 
 
 @app.post("/disconnect/<p>")
@@ -163,6 +187,7 @@ def getpost(c, id):
     return dict(
         row,
         jobs=jobs,
+        options=channels.options(c, id),
         caps={j["p"]: j["caption"] for j in jobs},
         editable=all(
             j["state"]
@@ -180,6 +205,11 @@ def home():
             getpost(c, r[0])
             for r in c.execute("select id from posts order by due is null,due,id desc")
         ]
+        agent_info = c.execute("select scope,expires,seen from agent").fetchone()
+        agent_history = c.execute(
+            "select post,action,created from agent_actions order by rowid desc limit 5"
+        ).fetchall()
+        endpoint = origin + "/mcp"
         accounts = {a["p"]: a for a in c.execute("select * from accounts")}
         edit = getpost(c, request.args["edit"]) if "edit" in request.args else None
         if edit and not edit["editable"]:
@@ -189,6 +219,8 @@ def home():
         **locals(),
         live=live,
         names=names,
+        extra=extra,
+        tg_alerts=channels.alert_enabled(),
         configured=configured,
         local=local,
         media=media,
@@ -244,6 +276,10 @@ def draft():
                 id = c.execute(
                     "insert into posts(asset,due) values(?,?)", (fresh or "", due)
                 ).lastrowid
+            c.execute(
+                "insert or replace into post_options values(?,?)",
+                (id, json.dumps(channels.form_options(f, caps))),
+            )
             c.executemany(
                 "insert into jobs(post,p,caption) values(?,?,?)",
                 [(id, p, t) for p, t in caps.items()],
@@ -268,25 +304,7 @@ def change(id, action):
                     "update jobs set state='cancelled',note='' where post=?", (id,)
                 )
             elif action == "schedule":
-                if any(j["state"] != "draft" for j in row["jobs"]):
-                    abort(409)
-                if not row["due"] or row["due"] <= now():
-                    raise ValueError("Edit the draft to choose a future Lagos time.")
-                validate(row["caps"], row["asset"])
-                for p in row["caps"]:
-                    a = account(c, p)
-                    if p == "x" and not configured(p):
-                        raise ValueError("X is disabled.")
-                    if (
-                        live
-                        and p != "tt"
-                        and (not a or not configured(p) or a["expires"] <= now())
-                    ):
-                        raise ValueError("Connect " + names[p] + " first.")
-                    c.execute(
-                        "update jobs set target=?,next=?,state='scheduled' where post=? and p=?",
-                        (a["uid"] if live and a else "simulation", row["due"], id, p),
-                    )
+                schedule(c, row)
             else:
                 abort(404)
     except ValueError as e:
@@ -301,7 +319,7 @@ def manual(id):
         abort(400)
     with db() as c:
         if not c.execute(
-            "update jobs set state='published',link=? where id=? and p='tt' and state='manual'",
+            "update jobs set state='published',link=? where id=? and p in ('tt','sub','med','red') and state='manual'",
             (link, id),
         ).rowcount:
             abort(409)
@@ -322,3 +340,31 @@ def stop(id):
             (id,),
         )
     return redirect("/#queue")
+
+
+def schedule(c, row):
+    id = row["id"]
+    if any(j["state"] != "draft" for j in row["jobs"]):
+        abort(409)
+    if not row["due"] or row["due"] <= now():
+        raise ValueError("Edit the draft to choose a future Lagos time.")
+    validate(row["caps"], row["asset"], row["options"])
+    for p in row["caps"]:
+        a = account(c, p)
+        if p == "x" and not configured(p):
+            raise ValueError("X is disabled.")
+        if live and p not in handoffs and (not a or not configured(p) or a["expires"] <= now()):
+            raise ValueError("Connect " + names[p] + " first.")
+        c.execute(
+            "update jobs set target=?,next=?,state='scheduled' where post=? and p=?",
+            (a["uid"] if live and a else "simulation", row["due"], id, p),
+        )
+
+
+from agent import attach
+
+attach(app, getpost, schedule, local)
+
+import conversation
+
+conversation.attach(app)

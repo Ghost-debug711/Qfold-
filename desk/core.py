@@ -5,7 +5,8 @@ from cryptography.fernet import Fernet
 from itsdangerous import URLSafeSerializer
 
 env = os.environ
-if len(env.get("SESSION_KEY",""))<32: raise SystemExit("Set SESSION_KEY using init.py")
+if len(env.get("SESSION_KEY", "")) < 32:
+    raise SystemExit("Set SESSION_KEY using init.py")
 now = lambda: int(time.time())
 live = env.get("PUBLISH") == "live"
 origin = env.get("ORIGIN", "http://127.0.0.1:8000").rstrip("/")
@@ -20,9 +21,51 @@ signer = URLSafeSerializer(env["SESSION_KEY"], "ingest-" + mode)
 names = {"ig": "Instagram", "threads": "Threads", "x": "X", "tt": "TikTok"}
 
 
+extra = {
+    "yt": (
+        "YouTube",
+        "Video or Short",
+        "YT_ID YT_SECRET",
+        "Enable YouTube Data API v3. Create a web OAuth client in Google Cloud and authorize the channel owner.",
+    ),
+    "fb": (
+        "Facebook",
+        "Page · Text, photo or Reel",
+        "FB_ID FB_SECRET FB_VERSION FB_PAGE_ID",
+        "In Meta for Developers enable Facebook Login and add the Page ID and Graph version. Sign in as a Page admin.",
+    ),
+    "li": (
+        "LinkedIn",
+        "Member · Text, photo or video",
+        "LI_ID LI_SECRET LI_VERSION",
+        "Enable Sign In with LinkedIn using OpenID Connect and Share on LinkedIn. Use an active API month.",
+    ),
+    "pin": (
+        "Pinterest",
+        "Image or video Pin",
+        "PIN_ID PIN_SECRET",
+        "Create a Pinterest developer app. Authorize your account and enter the board ID in Compose.",
+    ),
+    "tg": (
+        "Telegram",
+        "Channel · Text, photo or video",
+        "TG_BOT_TOKEN TG_CHANNEL",
+        "Create a bot using BotFather. Give it permission to post in your channel. Set the token and channel ID or @handle on the server.",
+    ),
+}
+names.update({p: spec[0] for p, spec in extra.items()})
+
+
+editorial = {"sub": "Substack", "med": "Medium", "red": "Reddit"}
+names.update(editorial)
+handoffs = ("tt", *editorial)
+
+
 def configured(p):
+    if p in extra:
+        return all(env.get(k) for k in extra[p][2].split())
     return (
-        p == "tt"
+        p in handoffs
         or (p != "x" or env.get("X_ENABLED") == "yes")
         and all(
             env.get(p.upper() + "_" + k)
@@ -62,3 +105,6 @@ def media(asset):
 
 def safe(link):
     return bool(re.fullmatch(r"https://[A-Za-z0-9.-]+/[^\s]*", link))
+
+
+comments_enabled = env.get("COMMENTS") == "yes"

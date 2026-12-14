@@ -3,7 +3,7 @@ from fractions import Fraction
 import json, subprocess
 
 
-def inspect(asset):
+def inspect(asset, full=False):
     path = root / asset
     try:
         result = subprocess.run(
@@ -60,6 +60,13 @@ def inspect(asset):
                 or max(w, h) > 4096
             ):
                 raise ValueError
+        if full:
+            return (
+                ratio,
+                duration,
+                w,
+                float(Fraction(v["avg_frame_rate"])) if duration else 0,
+            )
         return ratio, duration, w
     except Exception:
         raise ValueError(
@@ -67,13 +74,91 @@ def inspect(asset):
         ) from None
 
 
-def validate(caps, asset):
+def validate(caps, asset, opts=None):
+    opts = opts or {}
     if not caps:
         raise ValueError("Choose a destination.")
     kind = media(asset)
     if asset:
-        ratio, duration, w = inspect(asset)
+        ratio, duration, w, fps = inspect(asset, True)
     for p, text in caps.items():
+        if p in editorial and not 1 <= len(text) <= 40000:
+            raise ValueError(names[p] + " handoff requires 1–40,000 characters of draft text.")
+        if p == "yt":
+            title = opts.get("yt_title", "")
+            if (
+                kind != "VIDEO"
+                or not 1 <= len(title) <= 100
+                or len(text.encode()) > 5000
+                or any(ch in title + text for ch in "<>")
+            ):
+                raise ValueError(
+                    "YouTube needs MP4, a title up to 100 characters and a description up to 5,000 bytes, without angle brackets."
+                )
+            if opts.get("yt_visibility") not in (
+                "private",
+                "unlisted",
+                "public",
+            ) or opts.get("yt_audience") not in ("yes", "no"):
+                raise ValueError(
+                    "Choose YouTube visibility and whether the video is made for kids."
+                )
+        if p == "fb":
+            if kind == "TEXT" and not text or len(text) > 2200:
+                raise ValueError(
+                    "Facebook needs media or text. QFold limits captions to 2,200 characters."
+                )
+            if kind == "VIDEO" and (
+                abs(ratio - 9 / 16) > 0.002
+                or w < 540
+                or not 3 <= duration <= 90
+                or fps < 24
+            ):
+                raise ValueError(
+                    "Use a vertical 9:16 Facebook Reel, at least 540×960, 24–60 fps and 3–90 seconds."
+                )
+        if p == "li" and (
+            not text
+            or len(text) > 3000
+            or kind == "VIDEO"
+            and (
+                duration < 3 or duration > 600 or (root / asset).stat().st_size < 75000
+            )
+        ):
+            raise ValueError(
+                "Write a LinkedIn post of 1–3,000 characters. Videos must be 3–600 seconds and at least 75 KB."
+            )
+        if p == "pin":
+            if (
+                not re.fullmatch(r"[0-9]{1,30}", opts.get("pin_board", ""))
+                or not 1 <= len(opts.get("pin_title", "")) <= 100
+                or len(text) > 500
+            ):
+                raise ValueError(
+                    "Pinterest needs a numeric board ID, a title up to 100 characters and up to 500 description characters."
+                )
+            if opts.get("pin_link") and (
+                not safe(opts["pin_link"]) or len(opts["pin_link"]) > 2048
+            ):
+                raise ValueError("Use a full HTTPS Pin destination link.")
+            if (
+                kind == "TEXT"
+                or kind == "VIDEO"
+                and (duration < 4 or not 0.5 <= ratio <= 1.91)
+            ):
+                raise ValueError(
+                    "Choose a Pin image or a video of at least 4 seconds with aspect ratio 1:2 to 1.91:1."
+                )
+        if p == "tg" and (
+            kind == "TEXT"
+            and not text
+            or len(text) > (4096 if kind == "TEXT" else 1024)
+            or kind == "VIDEO"
+            and (root / asset).stat().st_size > 50000000
+        ):
+            raise ValueError(
+                "Telegram supports 4,096 text characters, 1,024 with media and videos up to 50 MB."
+            )
         if p == "ig":
             if len(text) > 2200 or text.count("#") > 30 or text.count("@") > 20:
                 raise ValueError(

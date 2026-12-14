@@ -10,7 +10,7 @@ if(document.getElementById('overview')){
   cancelAnimationFrame(frames.get(node))
   const from=Number(node.textContent), start=performance.now()
   function step(t){
-   const k=motion.matches?1:Math.min(1,Math.max(0,(t-start)/750))
+   const k=motion.matches||document.body.dataset.motion==='quiet'?1:Math.min(1,Math.max(0,(t-start)/750))
    node.textContent=Math.round(from+(value-from)*(1-(1-k)**3))
    if(k<1)frames.set(node,requestAnimationFrame(step))
   }
@@ -25,12 +25,12 @@ if(document.getElementById('overview')){
   const posts=[...document.querySelectorAll('#entries article')].map(el=>({
    el,date:Date.parse(el.dataset.day),jobs:[...el.querySelectorAll('.result')]
   }))
-  const values=Array(size).fill(0), totals={ig:0,threads:0,x:0,tt:0}
+  const values=Array(size).fill(0), totals=Object.fromEntries(keys.map(k=>[k.dataset.key,0]))
   let previous=0
   for(const post of posts){
    const index=(post.date-first)/day
    for(const {dataset:j} of post.jobs){
-    if(future?j.state!=='scheduled':!['published','linking'].includes(j.state))continue
+    if(future?j.state!=='scheduled':j.state!=='published'&&!(j.state==='linking'&&['ig','threads','x'].includes(j.platform)))continue
     if(index>=0&&index<size){
      totals[j.platform]++
      if(!filter||filter===j.platform)values[index]++

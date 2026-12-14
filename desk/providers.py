@@ -15,6 +15,11 @@ scopes = {
 }
 
 
+if comments_enabled:
+    scopes["ig"] += ",instagram_business_manage_comments"
+    scopes["threads"] += ",threads_read_replies,threads_manage_replies"
+
+
 class Fault(Exception):
     def __init__(self, msg, retry=0, uncertain=False, expired=False):
         super().__init__(msg)
@@ -137,7 +142,9 @@ def exchange(p, code, verifier):
         if perms is not None and not set(scopes[p].split(",")) <= set(
             perms.split(",") if isinstance(perms, str) else perms
         ):
-            raise Fault("Grant both basic and content publishing access.")
+            raise Fault(
+                "Reconnect and grant all requested permissions, including comment access when enabled."
+            )
         uid = start["user_id"]
         d = call(
             "GET",

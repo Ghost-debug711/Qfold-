@@ -46,7 +46,7 @@ def setup(monkeypatch):
     web.app.testing = True
     client = web.app.test_client()
     with db() as c:
-        for table in ("jobs", "posts", "accounts", "failures", "limits"):
+        for table in ("post_options","responses", "discussion", "watch", "studio", "notices", "jobs", "posts", "accounts", "failures", "limits"):
             c.execute("delete from " + table)
     client.get("/login")
     with client.session_transaction() as s:
@@ -318,12 +318,14 @@ def test_login_exchange(monkeypatch, p):
     with db() as c:
         assert account(c, p)["expires"] > a["expires"]
     # The browser session has expired during the simulated 52 days.
-    assert post("/disconnect/"+p).location=="/login"
+    assert post("/disconnect/" + p).location == "/login"
     client.get("/login")
-    with client.session_transaction() as s: nonce=s["csrf"]
-    client.post("/login",data={"csrf":nonce,"password":password})
-    with client.session_transaction() as s: nonce=s["csrf"]
-    client.post("/disconnect/"+p,data={"csrf":nonce})
+    with client.session_transaction() as s:
+        nonce = s["csrf"]
+    client.post("/login", data={"csrf": nonce, "password": password})
+    with client.session_transaction() as s:
+        nonce = s["csrf"]
+    client.post("/disconnect/" + p, data={"csrf": nonce})
     with db() as c:
         assert not account(c, p)
 
@@ -421,7 +423,9 @@ def test_x_text_only(monkeypatch):
     monkeypatch.setattr(pr, "call", simulated)
     j = dict(p="x", target="owner", caption="Text only", asset="ignored.mp4")
     assert pr.provider("publish", j, secrets.token_hex()) == "42"
-    assert calls == [("POST", "https://api.x.com/2/tweets", {"json": {"text": "Text only"}})]
+    assert calls == [
+        ("POST", "https://api.x.com/2/tweets", {"json": {"text": "Text only"}})
+    ]
 
 
 def test_threads_text_payload(monkeypatch):
@@ -434,3 +438,532 @@ def test_threads_text_payload(monkeypatch):
     monkeypatch.setattr(pr, "call", simulated)
     j = dict(p="threads", target="owner", caption="One line", asset="")
     assert pr.provider("create", j, secrets.token_hex()) == "123"
+
+
+def test_agent_mcp():
+    import json
+
+    remote = web.app.test_client()
+    assert client.post("/mcp", base_url=origin, json={}).status_code == 401
+    assert client.post("/agent/key", data={"scope": "schedule"}).status_code == 403
+
+    def issue(scope):
+        token = post("/agent/key", scope=scope).json["token"]
+        assert token not in client.get("/").text
+        return {"Authorization": "Bearer " + token}
+
+    headers = issue("schedule")
+
+    def rpc(method, **params):
+        return remote.post(
+            "/mcp",
+            base_url=origin,
+            headers=headers,
+            json=dict(jsonrpc="2.0", id=1, method=method, params=params),
+        ).json
+
+    def call(name, **args):
+        return rpc("tools/call", name=name, arguments=args)["result"]
+
+    def get(name, **args):
+        return json.loads(call(name, **args)["content"][0]["text"])["result"]
+
+    assert (
+        remote.post(
+            "/mcp",
+            base_url=origin,
+            headers={**headers, "Origin": "https://other.example"},
+        ).status_code
+        == 403
+    )
+    assert (
+        rpc("initialize", protocolVersion="2025-06-18")["result"]["protocolVersion"]
+        == "2025-06-18"
+    )
+    assert len(rpc("tools/list")["result"]["tools"]) == 5
+    assert (
+        remote.post(
+            "/mcp",
+            base_url=origin,
+            headers=headers,
+            json={"jsonrpc": "2.0", "method": "notifications/initialized"},
+        ).status_code
+        == 202
+    )
+    draft = dict(text="Hello", request_key=secrets.token_hex())
+    t = get("create_threads_draft", **draft)
+    assert get("create_threads_draft", **draft) == t
+    assert len(rows()) == 1
+    post(
+        "/draft",
+        to=["ig", "tt", "threads"],
+        ig="Still",
+        tt="Manual",
+        threads="Motion",
+        file=(io.BytesIO(video.read_bytes()), "a.mp4"),
+    )
+    n = get("drafts")[0]["post"]
+    args = dict(
+        post=n,
+        revision=0,
+        lagos=web.local(clock + 180, "%Y-%m-%dT%H:%M"),
+        request_key=secrets.token_hex(),
+    )
+    assert call("schedule", **{**args, "revision": 1})["isError"]
+    assert call("schedule", **{**args, "lagos": "2020-01-01T10:00"})["isError"]
+    assert get("status", post=n)["revision"] == 0
+    info = get("schedule", **args)
+    assert info["lagos"] == args["lagos"] and get("schedule", **args) == info
+    assert call("schedule", **{**args, "request_key": secrets.token_hex()})["isError"]
+    assert not get("reminders")
+    advance(300)
+    finish()
+    finish()
+    assert get("status", post=n)["channels"]["ig"]["state"] == "published"
+    old = headers
+    headers = issue("reminders")
+    assert remote.post("/mcp", base_url=origin, headers=old).status_code == 401
+    assert "error" in rpc("tools/call", name="schedule", arguments=args)
+    assert [t["name"] for t in rpc("tools/list")["result"]["tools"]] == ["reminders"]
+    (reminder,) = get("reminders")
+    assert "caption" not in reminder and reminder["planner"].endswith("#post" + str(n))
+    assert (
+        remote.post("/manual/" + str(reminder["job"]), headers=headers).status_code
+        != 200
+    )
+    post("/manual/" + str(reminder["job"]))
+    assert not get("reminders")
+    post("/agent/key", scope="revoke")
+    assert remote.post("/mcp", base_url=origin, headers=headers).status_code == 401
+    headers = issue("schedule")
+    advance(31 * 86400)
+    assert remote.post("/mcp", base_url=origin, headers=headers).status_code == 401
+
+
+def test_inbox_controls():
+    import json
+    assert web.app.test_client().get('/studio').status_code==302
+    assert client.post('/studio/sample').status_code==403
+    assert post('/studio/sample').status_code==204
+    post('/studio/sample')
+    data=client.get('/studio').json
+    assert len(data['items'])==len(data['events'])==3
+    item=data['items'][0]
+    assert post('/studio/reply',id=item['id'],body='Morning',confirm='send').status_code==400
+    assert post('/studio/reply',id=item['id'],body='Morning',confirm='simulate').status_code==204
+    assert post('/studio/reply',id=item['id'],body='Again',confirm='simulate').status_code==409
+    assert client.get('/studio').json['items'][0]['delivery']=='simulated'
+    prefs=dict(routes=dict(comments='Off',manual='Orbit',attention='Pip',published='Bloom',agent='Pip'),color='iris',layout='compact',motion='full',phrases=['Thanks!'])
+    assert post('/studio/prefs',prefs=json.dumps(prefs)).status_code==204
+    assert client.get('/studio').json['prefs']==prefs
+    prefs['color']='invalid'
+    assert post('/studio/prefs',prefs=json.dumps(prefs)).status_code==400
+
+
+@pytest.mark.parametrize('p', ['ig','threads'])
+def test_conversation_sync_and_reply(monkeypatch,p):
+    import conversation as conv
+    monkeypatch.setattr(conv,'live',True)
+    monkeypatch.setattr(conv,'comments_enabled',True)
+    monkeypatch.setattr(conv,'configured',lambda p:True)
+    monkeypatch.setenv('IG_VERSION','v27.0')
+    with db() as c:
+        c.execute("insert into accounts values(?,?,?,?,?)",(p,'owner','studio',cipher.encrypt(secrets.token_bytes().hex().encode()),now()+86400))
+        c.execute("insert into posts(id) values(9)")
+        c.execute("insert into jobs(post,p,state,target,remote,caption) values(9,?,'published','owner','media','The shoot')",(p,))
+    calls=[]
+    def simulate(method,url,token,**options):
+        calls.append((method,url,options))
+        if url.endswith(('/comments','/conversation')):
+            m=dict(id='c123',text='Nice shot',timestamp='2026-05-02T10:00:00+0000')
+            m.update({'from':{'username':'rain'}} if p=='ig' else {'username':'rain'})
+            return {'data':[m]}
+        if method=='GET':return {'status':'FINISHED'}
+        if url.endswith('/threads'):
+            assert options['data']['reply_to_id']=='c123'
+            return {'id':'container'}
+        if p=='ig':
+            assert url.endswith('/c123/replies') and options['data']['message']=='Thank you!'
+        else:assert options['data']=={'creation_id':'container'}
+        return {'id':'reply'}
+    monkeypatch.setattr(conv,'call',simulate)
+    conv.scan(p)
+    advance(310)
+    conv.scan(p)
+    assert post('/studio/sample').status_code==403
+    rows=client.get('/studio').json['items']
+    assert len(rows)==1 and rows[0]['author']=='rain'
+    assert post('/studio/reply',id=rows[0]['id'],body='Thank you!',confirm='send').status_code==204
+    assert conv.deliver()
+    if p=='threads':
+        assert not conv.deliver()
+        advance(31)
+        assert conv.deliver()
+    assert not conv.deliver()
+    assert client.get('/studio').json['items'][0]['receipt']=='reply'
+
+
+def test_inbox_unknown_response(monkeypatch):
+    import conversation as conv
+    post('/studio/sample')
+    with db() as c:
+        c.execute("insert into accounts values(?,?,?,?,?)",('ig','simulation','studio',cipher.encrypt(secrets.token_hex().encode()),now()+86400))
+        c.execute("insert into responses(comment,body,state,due) select id,'Thanks','queued',0 from discussion where p='ig' limit 1")
+    assert not conv.deliver()
+    monkeypatch.setattr(conv,'live',True)
+    monkeypatch.setattr(conv,'comments_enabled',True)
+    monkeypatch.setenv('IG_VERSION','v27.0')
+    monkeypatch.setattr(conv,'configured',lambda p:True)
+    def lost(*args,**kwargs):raise pr.Fault('Lost',30,True)
+    monkeypatch.setattr(conv,'call',lost)
+    assert conv.deliver()
+    advance(600)
+    assert not conv.deliver()
+    with db() as c:
+        assert c.execute("select state from responses").fetchone()[0]=='review'
+
+
+def test_extra_draft_edit_and_delivery():
+    import channels as ch
+
+    due = web.local(now() + 3600, "%Y-%m-%dT%H:%M")
+    data = dict(
+        to=list(extra),
+        due=due,
+        yt_title="A new frame",
+        yt_visibility="private",
+        yt_audience="no",
+        pin_title="Light",
+        pin_board="234",
+        pin_link="https://example.org/film",
+        **{p: "test " + p for p in extra},
+    )
+    post(
+        "/draft",
+        file=(io.BytesIO(Path("static/tour.mp4").read_bytes()), "sample.mp4"),
+        **data,
+    )
+    id = rows()[0]["post"]
+    assert len(rows()) == 5
+    assert client.get("/?edit=" + str(id)).status_code == 200
+    post("/draft", id=id, revision=0, **dict(data, yt_title="Revised"))
+    with db() as c:
+        assert ch.options(c, id)["yt_title"] == "Revised"
+    post(f"/post/{id}/schedule", revision=1)
+    assert {r["state"] for r in rows()} == {"scheduled"}
+    advance(3700)
+    for _ in range(30):
+        if not w.tick():
+            advance(2)
+    assert all(
+        r["state"] == "published" and r["remote"].startswith("sim-") for r in rows()
+    )
+    assert client.get("/").status_code == 200
+
+
+@pytest.mark.parametrize("platform", list(extra))
+def test_extra_real_wire_without_network(monkeypatch, platform):
+    import channels as ch
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(ch, "live", True)
+    monkeypatch.setattr(ch, "configured", lambda p: True)
+    monkeypatch.setenv("LI_VERSION", "202610")
+    monkeypatch.setenv("FB_VERSION", "v27.0")
+    uid = "123"
+    (root / "fixture.mp4").write_bytes(video.read_bytes())
+    with db() as c:
+        c.execute(
+            "insert into accounts values(?,?,?,?,?)",
+            (
+                platform,
+                uid,
+                "owner",
+                ch.pack({"access": secrets.token_urlsafe(), "public": "sample"}),
+                now() + 10000,
+            ),
+        )
+        c.execute(
+            "insert into posts(id,asset,due) values(1,?,?)", ("fixture.mp4", now())
+        )
+        c.execute(
+            "insert into jobs(post,p,caption,state,target,next) values(1,?,'sample','scheduled',?,?)",
+            (platform, uid, now()),
+        )
+        c.execute(
+            "insert into post_options values(1,?)",
+            (
+                ch.json.dumps(
+                    dict(
+                        yt_title="Frame",
+                        yt_visibility="private",
+                        yt_audience="no",
+                        pin_title="Frame",
+                        pin_board="12345",
+                        pin_link="",
+                    )
+                ),
+            ),
+        )
+    writes = []
+
+    def fake(method, address, *args, **kw):
+        if "upload/youtube" in address:
+            assert kw["json"]["status"] == dict(
+                privacyStatus="private", selfDeclaredMadeForKids=False
+            )
+            return SimpleNamespace(
+                headers={"Location": "https://www.googleapis.com/upload-session"}
+            )
+        if address.endswith("/upload-session"):
+            if kw["headers"].get("Content-Range"):
+                return {"id": "vid"}
+            writes.append(1)
+            raise pr.Fault("lost", 30, True)
+        if address == ch.YT + "/videos":
+            return {"items": [{"status": {"uploadStatus": "processed"}}]}
+        if address.endswith("/video_reels"):
+            if kw["data"]["upload_phase"] == "start":
+                return {
+                    "video_id": "vid",
+                    "upload_url": "https://rupload.facebook.com/video",
+                }
+            assert kw["data"]["video_id"] == "vid"
+            writes.append(1)
+            return {"success": True}
+        if address == "https://rupload.facebook.com/video":
+            return {"success": True}
+        if address.endswith("/vid"):
+            return {
+                "status": {
+                    "video_status": "ready",
+                    "publishing_phase": {"status": "complete"},
+                }
+            }
+        if address == ch.LI + "/videos":
+            if kw["params"]["action"] == "initializeUpload":
+                return {
+                    "value": {
+                        "video": "urn:li:video:1",
+                        "uploadInstructions": [
+                            dict(
+                                firstByte=0,
+                                lastByte=4,
+                                uploadUrl="https://www.linkedin.com/chunk",
+                            )
+                        ],
+                        "uploadToken": "",
+                    }
+                }
+            assert kw["json"]["finalizeUploadRequest"]["uploadedPartIds"] == ["tag"]
+            return {}
+        if address.endswith("/chunk"):
+            return SimpleNamespace(headers={"ETag": "tag"})
+        if address.startswith(ch.LI + "/videos/"):
+            return {"status": "AVAILABLE"}
+        if address.endswith("/posts"):
+            assert kw["json"]["content"]["media"]["id"] == "urn:li:video:1"
+            writes.append(1)
+            return SimpleNamespace(headers={"x-restli-id": "urn:li:share:12"})
+        if address == ch.PIN + "/media":
+            return {
+                "media_id": "234",
+                "upload_url": "https://s3.amazonaws.com/upload",
+                "upload_parameters": {},
+            }
+        if address.endswith("/upload"):
+            return {}
+        if address.endswith("/media/234"):
+            return {"status": "succeeded"}
+        if address.endswith("/pins"):
+            assert kw["json"]["board_id"] == "12345"
+            writes.append(1)
+            return {"id": "pin"}
+        if address.endswith("/sendVideo"):
+            writes.append(1)
+            assert kw["data"]["chat_id"] == uid
+            return {"result": {"message_id": 67}}
+        pytest.fail("unexpected provider operation")
+
+    monkeypatch.setattr(ch, "http", fake)
+    for _ in range(12):
+        w.tick()
+        advance(65)
+    j = rows()[0]
+    assert (
+        len(writes) == 1
+        and j["state"] == "published"
+        and j["link"].startswith("https://")
+    ), j["note"]
+
+
+@pytest.mark.parametrize("p", ["yt", "li", "fb", "pin"])
+def test_extra_oauth(monkeypatch, p):
+    from urllib.parse import urlparse, parse_qs
+    import channels as ch
+
+    for k in extra[p][2].split():
+        monkeypatch.setenv(k, secrets.token_hex())
+    monkeypatch.setenv("FB_PAGE_ID", "123")
+    monkeypatch.setenv("FB_VERSION", "v27.0")
+    token = secrets.token_urlsafe()
+
+    def fake(method, address, *args, **kw):
+        if address.endswith("/channels"):
+            return {"items": [{"id": "123", "snippet": {"title": "Sample"}}]}
+        if address.endswith("/123"):
+            return {"id": "123", "name": "Sample", "access_token": token}
+        if address.endswith("userinfo"):
+            return {"sub": "123", "name": "Sample"}
+        if address.endswith("user_account"):
+            return {"id": "123", "username": "Sample"}
+        return {
+            "access_token": token,
+            "refresh_token": secrets.token_hex(),
+            "expires_in": 5000,
+        }
+
+    monkeypatch.setattr(ch, "http", fake)
+
+    def start():
+        r = post("/connect/" + p)
+        q = parse_qs(urlparse(r.location).query)
+        assert q["scope"] == [ch.SCOPES[p]]
+        return q["state"][0]
+
+    callback = "/callback/" + p
+    start()
+    assert client.get(callback, query_string={"state": "wrong"}).status_code == 403
+    args = {"state": start(), "code": secrets.token_urlsafe()}
+    assert client.get(callback, query_string=args).status_code == 302
+    assert client.get(callback, query_string=args).status_code == 403
+    with db() as c:
+        a = account(c, p)
+        assert a["uid"] == "123" and token.encode() not in a["token"]
+        assert ch.unpack(a["token"])["access"] == token
+    post("/disconnect/" + p)
+    with db() as c:
+        assert not account(c, p)
+
+
+def test_telegram_verification(monkeypatch):
+    import channels as ch
+
+    monkeypatch.setenv("TG_BOT_TOKEN", secrets.token_urlsafe())
+    monkeypatch.setenv("TG_CHANNEL", "@example")
+    replies = {
+        "getMe": {"id": 8},
+        "getChat": {"id": -100, "type": "channel", "title": "example"},
+        "getChatMember": {"can_post_messages": False},
+    }
+    monkeypatch.setattr(ch, "telegram", lambda t, m, **k: replies[m])
+    post("/connect/tg")
+    with db() as c:
+        assert not account(c, "tg")
+    replies["getChatMember"]["can_post_messages"] = True
+    post("/connect/tg")
+    with db() as c:
+        assert account(c, "tg")["uid"] == "-100"
+
+
+def test_three_manual_handoffs(monkeypatch):
+    monkeypatch.setattr(web, "live", True)
+    due = web.local(now() + 3600, "%Y-%m-%dT%H:%M")
+    post("/draft", to=list(editorial), due=due, **{k: "Draft " + k for k in editorial})
+    jobs = rows()
+    assert len(jobs) == 3
+    post(f"/post/{jobs[0]['post']}/schedule", revision=0)
+    assert all(j["state"] == "scheduled" for j in rows())
+    assert post(f"/manual/{jobs[0]['id']}").status_code == 409
+    advance(3700)
+    for _ in editorial:
+        w.tick()
+    assert not w.tick()
+    assert all(j["state"] == "manual" and not j["remote"] for j in rows())
+    html = client.get("/").text
+    for j in jobs:
+        assert "Ready to post in " + names[j["p"]] in html
+        assert (
+            post(f"/manual/{j['id']}", link="https://example.org/story").status_code
+            == 302
+        )
+    assert all(j["state"] == "published" and j["link"] for j in rows())
+
+
+def test_private_telegram_alerts(monkeypatch):
+    import channels as ch
+
+    monkeypatch.setenv("TG_ALERTS", "yes")
+    monkeypatch.setenv("TG_BOT_TOKEN", secrets.token_urlsafe())
+    monkeypatch.setenv("TG_OWNER_CHAT", "-1100")
+    with db() as c:
+        c.execute("insert or replace into alert_cursor values(1,0)")
+        c.execute("insert into notices(kind,detail) values('manual','private details')")
+    sent = []
+    monkeypatch.setattr(ch, "telegram", lambda t, m, **kw: sent.append(kw["data"]))
+    assert not ch.alert_once()
+    monkeypatch.setattr(ch, "live", True)
+    assert not ch.alert_once()
+    monkeypatch.setenv("TG_OWNER_CHAT", "12345")
+    assert ch.alert_once() and not ch.alert_once()
+    assert (
+        len(sent) == 1
+        and sent[0]["chat_id"] == "12345"
+        and "private details" not in sent[0]["text"]
+    )
+    with db() as c:
+        c.execute(
+            "insert into studio(prefs) values(?)",
+            (ch.json.dumps({"routes": {"manual": "Off"}}),),
+        )
+        c.execute("insert into notices(kind,detail) values('manual','another draft')")
+    assert ch.alert_once() and len(sent) == 1
+
+
+def test_telegram_no_replay_on_lost_response(monkeypatch):
+    import channels as ch
+
+    monkeypatch.setattr(ch, "live", True)
+    monkeypatch.setattr(ch, "configured", lambda p: True)
+    with db() as c:
+        c.execute(
+            "insert into accounts values(?,?,?,?,?)",
+            (
+                "tg",
+                "123",
+                "owner",
+                ch.pack({"access": secrets.token_urlsafe()}),
+                now() + 10000,
+            ),
+        )
+        c.execute("insert into posts(id,asset,due) values(1,'',?)", (now(),))
+        c.execute(
+            "insert into jobs(post,p,caption,state,target,next) values(1,'tg','sample','scheduled','123',?)",
+            (now(),),
+        )
+    writes = []
+
+    def lost(*a, **kw):
+        writes.append(1)
+        raise pr.Fault("Lost", 30, True)
+
+    monkeypatch.setattr(ch, "http", lost)
+    for _ in range(6):
+        w.tick()
+        advance(1000)
+    assert rows()[0]["state"] == "review" and len(writes) == 1
+
+
+def test_channel_limits():
+    from validation import validate
+
+    for key in ("yt", "pin", "med", "sub", "red", "li", "fb", "tg"):
+        with pytest.raises(ValueError):
+            validate({key: ""}, "")
+    with pytest.raises(ValueError):
+        validate({"tg": "a" * 4097}, "")
+    (root / "fixture.mp4").write_bytes(video.read_bytes())
+    with pytest.raises(ValueError, match="Facebook Reel"):
+        validate({"fb": "a"}, "fixture.mp4")
+    with pytest.raises(ValueError, match="visibility"):
+        validate({"yt": "a"}, "fixture.mp4", {"yt_title": "Hello"})

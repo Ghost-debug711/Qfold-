@@ -116,3 +116,61 @@ body[data-tab=overview] main>section:not(#overview),body:not([data-tab=overview]
 #overview .reading strong{min-width:.7em}
 
 .brand{text-decoration:none}
+body:not([data-tab=agent]) #agent,body[data-tab=agent] main>section:not(#agent){display:none}
+#agent{grid-column:1/-1}
+.pair{display:grid;grid-template-columns:1fr 1.15fr;gap:26px;align-items:start}
+.pair>div{min-width:0}
+#agent p{color:var(--sub);font-size:15px;line-height:1.5;margin:6px 0 13px}
+#agent .panel,.bridge{border-radius:20px;padding:clamp(16px,2vw,32px);margin-bottom:14px;background:white;border:1px solid var(--line)}
+#agent .bridge{background:linear-gradient(116deg,#19181e 55%,#502c26);color:#fff}
+#agent .bridge p{color:#eee;margin-bottom:0}
+.wire,.endpoint{display:flex;gap:12px;align-items:center}
+.wire{color:#ffa46e;margin-bottom:22px}
+.wire i{height:2px;background:linear-gradient(90deg,#ff884833,#ff9458,#ff884833);background-size:200%;flex:1}
+#agent label{display:block;margin-top:18px;cursor:pointer}
+#agent input[type=radio]{width:auto;accent-color:var(--rust);margin:0 6px 0 0}
+#agent .setup h2:not(:first-child){margin-top:24px;border-top:1px solid var(--line);padding-top:22px}
+.endpoint,#agent blockquote{background:#f6f5f2;padding:13px;margin:14px 0;border-radius:10px;justify-content:space-between;font-size:15px}
+#agent blockquote{border-left:3px solid var(--orange);line-height:1.55}
+#keyDialog{max-width:min(92vw,470px)}
+#keyDialog input{margin:12px 0}
+@media(min-width:951px){main{width:min(93%,1440px)}header{padding-inline:max(3.5vw,(100% - 1440px)/2)}}
+@media(min-width:951px) and (max-width:1190px){header time{display:none}header b{margin-left:auto}nav{gap:14px;margin-left:0}}
+@media(max-width:950px){.pair{grid-template-columns:1fr;gap:16px}#agent .topline{align-items:start;flex-direction:column;gap:12px}}
+@media(max-width:365px){nav a{font-size:10px}}
+
+/* Keep permission labels and their descriptions in one selectable row. */
+#agent #issue label{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px}
+#agent #issue input[type=radio]{display:inline-block;flex:none;width:18px;height:18px;margin:2px 0 0;padding:0}
+#agent #issue label:has(:checked){border-color:var(--orange);background:var(--tint)}
+#agent #issue small{font-size:14px;line-height:1.5;color:var(--sub);font-weight:400;margin-top:4px}
+#issue [role=status]:empty{display:none}
+.endpoint{padding:12px;flex-wrap:wrap}
+.endpoint code{flex:1 1 200px;min-width:0;overflow-wrap:anywhere;user-select:all;font-size:14px}
+.endpoint button{flex:none;white-space:nowrap;min-width:76px}
+#checkAgent,.work .row a{display:inline-flex;align-items:center;min-height:44px;gap:8px}
+.work a svg{width:16px;height:16px}
+#agent .wire i{height:1px;background:#ffad7b70}
+#connections details{margin-top:16px;padding-top:8px}
+#connections .cards{align-items:start;gap:16px}
+#connections .cards .panel{border-radius:16px;padding:20px}
+#connections summary{display:list-item;font-size:14px;color:var(--rust);padding:12px 0;margin:0}
+#connections code{font-size:13px;overflow-wrap:anywhere;user-select:all}
+#connections p,.work,.work p,#upcoming,.stat,#key button{font-size:14px;line-height:1.5}
+#overview :is(.legend,.legend output,.reading small,.foot,.topline p,.ring small,#axis){font-size:13px}
+#overview .work h2{margin-bottom:12px}
+#overview .work .row{align-items:center;margin-bottom:8px}
+#overview .work .row h2{margin-bottom:0}
+#overview .stat,#upcoming a{min-height:52px;gap:12px}
+#key button{min-height:44px;gap:8px}
+#overview :is(.board>div,.work){padding:24px}
+#overview h2{font-size:20px}
+@media(max-width:950px){
+ #overview :is(.board>div,.work){padding:16px}
+ #overview h2{font-size:18px}
+ #overview :is(.legend,.legend output,.reading small,.foot,.topline p,.ring small,#axis){font-size:12px}
+ #overview .reading strong{font-size:44px}
+ #overview .stat b{font-size:18px}
+ #overview #range{padding-inline:4px}
+}
+@media(max-width:600px){.endpoint{align-items:stretch;flex-direction:column}.endpoint code{flex:auto}.endpoint button{width:100%}}

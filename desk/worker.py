@@ -1,4 +1,5 @@
 from providers import *
+import channels
 
 
 def claim():
@@ -16,7 +17,7 @@ def claim():
         j["fence"] += 1
         c.execute(
             "update jobs set lease=?,fence=? where id=?",
-            (now() + 120, j["fence"], j["id"]),
+            (now() + (900 if j["p"] in extra else 120), j["fence"], j["id"]),
         )
         return j
 
@@ -34,7 +35,9 @@ def save(j, state, note="", delay=0, hold=0, **fields):
 
 def run(j):
     p, s = j["p"], j["state"]
-    if p == "tt":
+    if p in extra:
+        return channels.run(j, save)
+    if p in handoffs:
         return save(j, "manual")
     checking = s in ("sending", "checking")
     if checking and p == "x":
@@ -216,8 +219,16 @@ def maintain():
 
 
 if __name__ == "__main__":
+    import threading, conversation
+
+    threading.Thread(target=conversation.loop, daemon=True).start()
+    threading.Thread(target=channels.notify_loop, daemon=True).start()
     renewal = 0
+    refresh_extra = 0
     while True:
+        if now() >= refresh_extra:
+            channels.renew()
+            refresh_extra = now() + 90
         if now() >= renewal:
             maintain()
             renewal = now() + 21600

@@ -3,8 +3,8 @@ for (const check of document.querySelectorAll('[name=to]')){
  const area=document.getElementById(check.value), text=area.querySelector('textarea')
  function update(){
   area.hidden=!check.checked
-  const length=['threads','x'].includes(check.value)?new TextEncoder().encode(text.value).length:[...text.value].length
-  const max={ig:2200,threads:500,x:280,tt:2200}[check.value]
+  const length=['threads','x','yt'].includes(check.value)?new TextEncoder().encode(text.value).length:[...text.value].length
+  const max={ig:2200,threads:500,x:280,tt:2200,sub:40000,med:40000,red:40000,yt:5000,fb:2200,li:3000,pin:500,tg:document.querySelector("#preview :is(video,img)")?1024:4096}[check.value]
   const counter=area.querySelector('output')
   counter.textContent=length+' / '+max
   counter.classList.toggle('over',length>max)
@@ -27,6 +27,7 @@ if(fileInput){
    preview.querySelector('video,img')?.remove()
    preview.append(node)
   }
+  document.querySelector('#tg textarea').dispatchEvent(new Event('input'))
   tools.hidden=!preview.querySelector('video,img')
   tools.querySelector('span').textContent=file?.name||'Saved media'
  }
@@ -53,9 +54,11 @@ if(fileInput){
   const sample=proof.querySelector('#sample')
   sample.replaceChildren()
   if(node && key!=='x')sample.append(node.cloneNode(true))
+  const field=k=>document.querySelector('[name="'+k+'"]').value
+  proof.querySelector('#extraProof').textContent=key==='yt'?[field('yt_title'),field('yt_visibility'),field('yt_audience')==='yes'?'Made for kids':field('yt_audience')==='no'?'General audience':'Choose audience'].join(' · '):key==='pin'?[field('pin_title'),'Board '+field('pin_board'),field('pin_link')].join(' · '):key==='li'?'Public profile':key==='fb'?'Facebook Page':key==='tg'?'Telegram channel':''
   proof.querySelector('p').textContent=document.querySelector('[name='+key+']').value||'No caption'
   const due=document.querySelector('[name=due]').value
-  proof.querySelector('small').textContent=(due?due.replace('T',' ')+' WAT':'Unscheduled')+(key==='tt'?' · Manual handoff':'')
+  proof.querySelector('small').textContent=(due?due.replace('T',' ')+' WAT':'Unscheduled')+(['tt','sub','med','red'].includes(key)?' · Manual handoff':'')
  }
  choose.onchange=showProof
  const checks=[...document.querySelectorAll('[name=to]')]
@@ -72,7 +75,7 @@ if(fileInput){
  proof.onclose=()=>proof.querySelector('#sample').replaceChildren()
  function route(){
   const id=location.hash.slice(1)
-  const tab=(!id||id==='home')?'home':id==='overview'?'overview':id==='connections'?id:id==='queue'||id.startsWith('post')?'queue':'composer'
+  const tab=(!id||id==='home')?'home':id.startsWith('inbox')?'inbox':id==='overview'?'overview':(id==='connections'||id==='agent')?id:id==='queue'||id.startsWith('post')?'queue':'composer'
   document.body.dataset.tab=tab
   if(tab==="overview")document.dispatchEvent(new Event("overview"))
   document.querySelectorAll('nav a').forEach(a=>{
@@ -192,5 +195,32 @@ if(fileInput){
  const drop=fileInput.closest('.drop')
  for(const event of ['dragenter','dragleave','drop']){
   fileInput.addEventListener(event,()=>drop.classList.toggle('drag',event==='dragenter'))
+ }
+}
+
+const issue=document.querySelector('#issue')
+if(issue){
+ const dialog=document.querySelector('#keyDialog'), key=dialog.querySelector('input')
+ const copy=async (button,text)=>{
+  try{await navigator.clipboard.writeText(text);button.textContent='Copied'}
+  catch{button.textContent='Select text';if(!dialog.open)getSelection().selectAllChildren(document.querySelector('.endpoint code'));if(dialog.open){key.type='text';key.select()}}
+ }
+ document.querySelector('#copyUrl').onclick=e=>copy(e.target,document.querySelector('.endpoint code').textContent)
+ document.querySelector('#copyKey').onclick=e=>copy(e.target,key.value)
+ document.querySelector('#doneKey').onclick=()=>dialog.close()
+ dialog.onclose=()=>{key.value='';location.reload()}
+ document.querySelector('#checkAgent').onclick=e=>{e.preventDefault();location.reload()}
+ issue.onsubmit=async e=>{
+  e.preventDefault()
+  if(!confirm('Issue '+(issue.elements.scope.value==='schedule'?'scheduling and reminder':'reminder-only')+' access? This revokes any previous key.'))return
+  const button=issue.querySelector('button')
+  button.disabled=true
+  try{
+   const response=await fetch(issue.action,{method:'POST',body:new FormData(issue)})
+   if(!response.ok)throw Error()
+   key.value=(await response.json()).token
+   dialog.showModal()
+  }catch{issue.querySelector('[role=status]').textContent='Could not retrieve a key. Refresh and try again.'}
+  finally{button.disabled=false}
  }
 }

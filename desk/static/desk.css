@@ -69,7 +69,7 @@ html{scroll-padding-bottom:90px}
 }
 @media(max-width:355px){.chips label{font-size:11px}.zone{font-size:11px}}
 
-/* Cuefold workspace */
+/* QFold workspace */
 :root{--paper:#f6f6f3;--ink:#1c2021;--line:#dedfda;--orange:#ff905c;--accent:#c94c15;--fog:#efefeb;--radius:12px}
 header{height:68px;background:var(--white);color:var(--ink);border-bottom:1px solid var(--line)}
 header strong{display:flex;align-items:center;gap:8px;font-size:25px}
