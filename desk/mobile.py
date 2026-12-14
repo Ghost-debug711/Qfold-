@@ -1,0 +1,94 @@
+"""Offline smoke test with temporary owner, local server, worker and real Chromium."""
+
+import tempfile, subprocess, os, secrets, time, sqlite3, shutil
+from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from playwright.sync_api import sync_playwright
+from cryptography.fernet import Fernet
+from werkzeug.security import generate_password_hash
+
+with tempfile.TemporaryDirectory() as folder:
+    origin = "http://127.0.0.1:18786"
+    password = secrets.token_urlsafe()
+    config = dict(
+        os.environ,
+        DATA=folder,
+        PUBLISH="dry",
+        ORIGIN=origin,
+        SESSION_KEY=secrets.token_hex(),
+        TOKEN_KEY=Fernet.generate_key().decode(),
+        OWNER_HASH=generate_password_hash(password),
+    )
+    file = folder + "/sample.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=360x640:r=30:d=4",
+            "-c:v",
+            "libx264",
+            file,
+        ],
+        check=True,
+    )
+    procs = []
+    try:
+        for cmd in [
+            "python -m gunicorn -b 127.0.0.1:18786 app:app",
+            "python worker.py",
+        ]:
+            procs.append(subprocess.Popen(cmd.split(), env=config))
+            time.sleep(0.8)
+        with sync_playwright() as pl:
+            b = pl.chromium.launch(executable_path=shutil.which("chromium"))
+            page = b.new_page(
+                viewport={"width": 390, "height": 844},
+                is_mobile=True,
+                timezone_id="America/New_York",
+            )
+            page.set_default_timeout(7000)
+            page.goto(origin)
+            page.fill("[type=password]", password)
+            page.click(".primary")
+            page.fill("[name=ig]", "A study in light.")
+            page.fill("[name=threads]", "What catches your eye first?")
+            page.set_input_files("[name=file]", file)
+            due = datetime.fromtimestamp(time.time() + 3600, ZoneInfo("Africa/Lagos"))
+            page.fill("[name=due]", due.strftime("%Y-%m-%dT%H:%M"))
+            assert page.locator("video").count() == 1
+            assert page.evaluate("document.documentElement.scrollWidth<=390")
+            page.click("#composer .primary")
+            page.wait_for_selector("article")
+            assert due.strftime("%H:%M WAT") in page.inner_text("article")
+            page.click("article .primary")
+            page.wait_for_selector(".scheduled")
+            assert page.evaluate("document.documentElement.scrollWidth<=390")
+            page.screenshot(path="/tmp/desk-mobile.png", full_page=True)
+            with sqlite3.connect(folder + "/dry/desk.db") as c:
+                assert c.execute("select due from posts").fetchone()[0] == int(
+                    due.replace(second=0).timestamp()
+                )
+                c.execute("update jobs set next=0")
+            page.close()
+            time.sleep(8)
+            with sqlite3.connect(folder + "/dry/desk.db") as c:
+                assert (
+                    c.execute(
+                        "select count(*) from jobs where state='published' and remote like 'sim-%'"
+                    ).fetchone()[0]
+                    == 2
+                )
+            print(
+                "PASS · 390px composer, Lagos conversion, simulated server publishing after tab closed"
+            )
+            b.close()
+    finally:
+        for p in procs:
+            p.terminate()
+        for p in procs:
+            p.wait()

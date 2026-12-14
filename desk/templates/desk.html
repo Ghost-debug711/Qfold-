@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SG LABZ · Social Desk</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script></head><body>
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
+{% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
+<header><strong>SG LABZ</strong><span>Social Desk</span>{% if not login %}<form method="post" action="/logout">{{csrf()}}<button>Sign out</button></form>{% endif %}</header>
+{% for msg in get_flashed_messages() %}<aside role="alert">{{msg}} <button type="button" id="dismiss">Dismiss</button></aside>{% endfor %}
+{% if login %}
+<form class="access panel" method="post">{{csrf()}}<small>PRIVATE WORKSPACE</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open Social Desk →</button></form>
+{% else %}
+<nav><a href="#composer">Compose</a><a href="#queue">Queue · {{posts|length}}</a><a href="#connections">Connections</a><b>{{'LIVE' if live else 'DRY RUN'}}</b></nav>
+<main>
+<section id="composer">
+<small>01 / COMPOSER</small><h1>{{'Edit post' if edit else 'New post'}}</h1>
+<form action="/draft" method="post" enctype="multipart/form-data" class="panel">
+{% if edit %}{{revision(edit)}}<input type="hidden" name="id" value="{{edit.id}}">{% else %}{{csrf()}}{% endif %}
+<label class="drop"><span>＋ Choose media</span>JPEG, PNG or MP4 · up to 300 MB<input type="file" name="file" accept=".jpg,.jpeg,.png,.mp4"></label>
+<div id="preview">{% if edit and edit.asset %}{% if media(edit.asset)=='VIDEO' %}<video controls src="/asset/{{edit.asset}}" playsinline></video>{% else %}<img alt="Post preview" src="/asset/{{edit.asset}}">{% endif %}<label><input name="remove" type="checkbox"> Remove media</label>{% endif %}</div>
+<h3>Destinations</h3>
+<div class="chips">{% for p,name in names.items() %}<label><input type="checkbox" name="to" value="{{p}}" {{'checked' if (edit and p in edit.caps) or (not edit and p in ['ig','threads'])}} {{'disabled' if p=='x' and not configured(p)}}>{{name}}</label>{% endfor %}</div>
+{% for p,name in names.items() %}<label class="cap" id="{{p}}"><output></output>{{name}} {{'· text only' if p=='x' else '· manual' if p=='tt' else ''}}<textarea name="{{p}}" rows="3" placeholder="Write for {{name}}…">{{edit.caps.get(p,'') if edit else ''}}</textarea></label>{% endfor %}
+<label>Post time · Africa/Lagos (UTC+1)<input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
+<button class="primary">{{'Return to draft' if edit else 'Save draft'}} →</button>
+{% if edit %}<p>Saving removes the previous schedule. <a href="/">Discard edits</a></p>{% endif %}
+</form></section>
+<section id="queue"><small>02 / AFRICA/LAGOS</small><h1>Publishing queue</h1>
+{% if not live %}<p class="hint">Simulation only · Nothing is sent to your accounts.</p>{% endif %}
+{% for group in [true,false] %}
+{% if not group %}<details><summary>History &amp; cancelled posts</summary>{% endif %}
+{% for row in posts if (row.jobs|rejectattr('state','in',['published','cancelled'])|list|length>0)==group %}
+{% if loop.changed(local(row.due,'%A %d %B %Y')) %}<h3>{{local(row.due,'%A %d %B %Y')}}</h3>{% endif %}
+<article class="panel" id="post{{row.id}}">
+<small>#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
+<h2>{{local(row.due,'%H:%M WAT') if row.due else 'No time selected'}}</h2>
+{% if row.asset %}<a href="/asset/{{row.asset}}">View media →</a>{% endif %}
+{% for j in row.jobs %}<div class="result"><span class="status {{j.state}}">{{'Ready to post in TikTok' if j.state=='manual' else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{names[j.p]}}</strong><p>{{j.caption}}</p>
+{% if not row.editable and j.state in ['scheduled','processing','ready','reconnect','manual'] and j.lease<=now %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}
+{% if j.note %}<em>{{j.note}}</em>{% endif %}
+{% if j.remote %}<small>ID {{j.remote}}</small>{% endif %}
+{% if j.link %}<a href="{{j.link}}" rel="noreferrer">View post ↗</a>{% endif %}
+{% if j.state=='manual' %}<button type="button" class="copy">Copy caption</button> <a href="/asset/{{row.asset}}?download">Download video</a>
+<form method="post" action="/manual/{{j.id}}">{{csrf()}}<input name="link" type="url" placeholder="Optional TikTok link"><button>Confirm I published in TikTok</button></form>{% endif %}
+</div>{% endfor %}
+{% if row.editable %}<div class="actions"><a href="/?edit={{row.id}}#composer">Edit</a>
+<form method="post" action="/post/{{row.id}}/cancel">{{revision(row)}}<button>Cancel</button></form></div>
+{% if row.jobs[0].state=='draft' %}<form method="post" action="/post/{{row.id}}/schedule">{{revision(row)}}<button class="primary">Confirm {{'schedule' if live else 'simulation'}} · {{local(row.due)}} {{'WAT' if row.due}}</button></form>{% endif %}{% endif %}
+</article>
+{% else %}<p>{{'Save a draft to review it here before scheduling.' if group else 'No history yet.'}}</p>{% endfor %}
+{% if not group %}</details>{% endif %}{% endfor %}
+<a href="/?refresh={{now}}#queue">Refresh queue ↻</a>
+</section>
+<section id="connections"><small>03 / PROFILES</small><h1>Connections</h1><div class="cards">
+{% for p,name in names.items() %}{% set a=accounts.get(p) %}
+<div class="panel"><h2>{{name}}</h2><p>{{{'ig':'Professional · Image / Reel','threads':'Text / Image / Video','tt':'Manual · Video handoff','x':'Text only · Metered API'}[p]}}</p>
+{% if p!='tt' %}
+{% if a %}<strong>@{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Expires '+local(a.expires)+' WAT'}}</p>{% endif %}
+{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button>{{'Reconnect' if a else 'Connect'}}</button></form>{% else %}<small>DISABLED · SETUP NEEDED</small>{% endif %}
+{% if a %}<form method="post" action="/disconnect/{{p}}">{{csrf()}}<button>Disconnect</button></form>{% endif %}
+{% endif %}</div>{% endfor %}
+</div></section></main>{% endif %}</body></html>

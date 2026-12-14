@@ -1,0 +1,24 @@
+# Allow-list project source only.
+*
+!.gitignore
+!.env.example
+!README.md
+!requirements.txt
+!app.py
+!core.py
+!init.py
+!worker.py
+!providers.py
+!validation.py
+!test_desk.py
+!mobile.py
+!run
+!desk@.service
+!Caddyfile.example
+!templates/
+!templates/desk.html
+!static/
+!static/desk.css
+!static/desk.js
+!migrations/
+!migrations/*.sql
