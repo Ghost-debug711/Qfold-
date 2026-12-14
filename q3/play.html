@@ -1,0 +1,100 @@
+<style>
+*{box-sizing:border-box}html,body{height:100%;overscroll-behavior:none;background:#171719;color:#fff;font-family:D,sans-serif}
+body{display:grid;place-items:center;overflow:hidden}
+canvas{display:block;height:min(100dvh,177.7778vw);width:min(56.25dvh,100vw);background:#f5f4ef;touch-action:none;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+#read{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+</style>
+<div id="read" role=status aria-live=polite></div>
+<script>
+playingDemo=true
+let alt=[false,false],at=1.39,scene=0,down=false,anim=0,drag=0,dx=0,dy=0,selected=0,hover=-1
+let ac
+const read=document.querySelector('#read')
+const hints=['Tap an photo or drag it below','Tap either caption to switch it','Drag the dial to set a time','Tap to replay']
+function tone(f=460){
+ try{ac??=new AudioContext();if(ac.state==='suspended')ac.resume()
+ let o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination)
+ o.frequency.setValueAtTime(1.35*f,n);o.frequency.exponentialRampToValueAtTime(f,n+.04)
+ g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.13,n+.006);g.gain.exponentialRampToValueAtTime(.0001,n+.21);o.start();o.stop(n+.22)}catch{}
+}
+function draw(){
+ render(at)
+ if(scene<0)return
+ push()
+ if(scene==2)text(hints[2],X,191,53,hour>=18?milk:ink,570,-.032)
+ else{
+  if(scene==3){brand(X,184,.61);box(318,1540,444,137,ink,69);text('Try again',X,1626,57,milk,600)}
+  else text(hints[scene],540,1752,49,ink,580,-.025)
+ }
+ text('QFold demo  ·  No posts will be sent',X,1852,36,scene==2?milk:'#64636b',490,-.018)
+ if(down&&scene===0&&drag>0)art(selected,dx,dy-100,352,34,-.1)
+ if(hover>=0&&scene==1){let y=hover?1198:714;box(75,y-219,930,438,orange,61,6)}
+ pop()
+}
+function reset(){
+ choice=0;alt=[false,false];hour=20;hover=-1;at=1.39;scene=0;draw();read.textContent=hints[0]
+}
+function play(a,b,dt,next){
+ scene=-1;hover=-1
+ const start=performance.now()
+ function loop(n){
+  let p=cl((n-start)/dt);at=lerp(a,b,p)
+  if(p==1){scene=next;read.textContent=hints[next];tone([540,659,740,880][next])}
+  draw()
+  if(p<1)anim=requestAnimationFrame(loop)
+ }
+ anim=requestAnimationFrame(loop)
+}
+function point(ev){
+ let b=cv.getBoundingClientRect();return [(ev.clientX-b.left)*1080/b.width,(ev.clientY-b.top)*1920/b.height]
+}
+function setTime(x,y){
+ let a=Math.atan2(x-X,790-y)
+ let newHour=Math.round(Math.min(20,Math.max(16,18+a*3.75/PI))*4)/4
+ if(newHour!==hour){hour=newHour;tone(260+(hour-16)*95);read.textContent=fmt(hour).join(' ')+' Lagos';draw()}
+}
+function tapCard(i){alt[i]=!alt[i];tone(i?780:560);draw()}
+function choose(i){choice=i;tone(560);play(1.41,6.7,2350,1)}
+function next(){
+ if(scene==0)choose(choice)
+ else if(scene==1){tone(330);play(6.79,10.84,1590,2)}
+ else if(scene==2){tone(392);play(11.22,13.88,1520,3)}
+ else if(scene==3){tone(480);reset()}
+}
+cv.onpointerdown=ev=>{
+ if(scene<0)return
+ let [x,y]=point(ev);cv.setPointerCapture(ev.pointerId)
+ if(scene==0){
+  if(y<600||y>1335)return
+  dx=x;dy=y;selected=x<216?(choice+1)%3:x>864?(choice+2)%3:choice
+  down=true;drag=0;tone(370)
+ }else if(scene==1){
+  if(y>1420&&y<1705)next()
+  else if(y>502&&y<1410)tapCard(y<958?0:1)
+ }else if(scene==2){
+  if(y>1330&&y<1630)next()
+  else if(y>234&&y<1210){down=true;setTime(x,y)}
+ }else next()
+}
+cv.onpointermove=ev=>{
+ let [x,y]=point(ev)
+ if(scene==1){let idx=y>502&&y<1410?(y<958?0:1):-1;if(idx!=hover){hover=idx;draw()}}
+ if(!down)return
+ if(scene==0){drag+=abs(x-dx)+abs(y-dy);dx=x;dy=y;draw()}
+ if(scene==2)setTime(x,y)
+}
+cv.onpointerup=ev=>{if(!down)return;down=false;if(scene==0){if(drag<30||point(ev)[1]>1190)choose(selected);else draw()}}
+cv.onpointercancel=()=>{down=false;draw()}
+cv.tabIndex=0
+cv.setAttribute('aria-label','QFold interactive demo. Use arrows to browse photo or adjust the time, 1 and 2 to change captions, and Enter to advance.')
+document.onkeydown=ev=>{
+ if(scene<0)return
+ if(ev.key=='Enter'||ev.key==' ')next()
+ let d=ev.key=='ArrowLeft'?-1:ev.key=='ArrowRight'?1:0
+ if(d&&scene==2){hour=min(20,max(16,hour+d*.25));read.textContent=fmt(hour).join(' ')+' Lagos';tone(520);draw()}
+ if(d&&scene==0){choice=(choice-d+3)%3;read.textContent=choiceNames[choice];tone(530);draw()}
+ if(scene==1&&['1','2'].includes(ev.key))tapCard(+ev.key-1)
+}
+cv.width=756;cv.height=1344
+loaded.then(reset)
+</script>
