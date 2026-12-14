@@ -44,19 +44,133 @@ if(fileInput){
  const showTime=()=>document.querySelector('#clock').textContent='Lagos · '+clock.format(new Date())
  showTime()
  setInterval(showTime,10000)
- const sections=[...document.querySelectorAll('main section')]
- function active(){
-  let current=sections.filter(s=>s.getBoundingClientRect().top<innerHeight*.35).pop()||sections[0]
-  if(innerWidth>950)current=document.querySelector(location.hash==='#queue'||location.hash.startsWith('#post')?'#queue':'#composer')
-  if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)current=sections.at(-1)
+
+ const proof=document.querySelector('#proof')
+ const choose=proof.querySelector('select')
+ function showProof(){
+  const key=choose.value
+  const node=preview.querySelector('video,img')
+  const sample=proof.querySelector('#sample')
+  sample.replaceChildren()
+  if(node && key!=='x')sample.append(node.cloneNode(true))
+  proof.querySelector('p').textContent=document.querySelector('[name='+key+']').value||'No caption'
+  const due=document.querySelector('[name=due]').value
+  proof.querySelector('small').textContent=(due?due.replace('T',' ')+' WAT':'Unscheduled')+(key==='tt'?' · Manual handoff':'')
+ }
+ choose.onchange=showProof
+ const checks=[...document.querySelectorAll('[name=to]')]
+ const review=document.querySelector('#review')
+ function destinations(){
+  const enabled=checks.filter(el=>el.checked&&!el.disabled)
+  review.disabled=!enabled.length
+  choose.replaceChildren(...enabled.map(el=>new Option(el.parentElement.textContent.trim(),el.value)))
+ }
+ checks.forEach(el=>el.addEventListener('change',destinations))
+ destinations()
+ review.onclick=()=>{showProof();proof.showModal()}
+ proof.onclose=()=>proof.querySelector('#sample').replaceChildren()
+ function route(){
+  const id=location.hash.slice(1)
+  const tab=id==='connections'?id:id==='queue'||id.startsWith('post')?'queue':'composer'
+  document.body.dataset.tab=tab
   document.querySelectorAll('nav a').forEach(a=>{
-   if(a.hash==='#'+current.id)a.setAttribute('aria-current','location')
+   if(a.hash==='#'+tab)a.setAttribute('aria-current','location')
    else a.removeAttribute('aria-current')
   })
+  if(id.startsWith('post')){
+   const post=document.getElementById(id)
+   if(post){
+    resetFilters()
+    if(post.dataset.active==='no')statusSelect.value='past'
+    draw()
+    post.scrollIntoView({block:'nearest'})
+   }
+  }else window.scrollTo(0,0)
  }
- active()
- window.addEventListener('hashchange',active)
- window.addEventListener('scroll',active,{passive:true})
+ window.addEventListener('hashchange',route)
+
+ document.addEventListener('submit',e=>{
+  if(e.target.matches('form[action$="/cancel"],form[action^="/disconnect/"],form[action^="/stop/"]')&&!confirm(e.submitter.textContent.trim()+'?'))e.preventDefault()
+ })
+ const entries=document.querySelector('#entries')
+ const statusSelect=document.querySelector('#status'), platform=document.querySelector('#platform')
+ const useDate=document.querySelector('#useDate')
+ useDate.onclick=()=>{
+  const due=document.querySelector('[name=due]')
+  const time=due.value.slice(11)||'12:00'
+  due.value=selected+'T'+time
+  location.hash='composer'
+  requestAnimationFrame(()=>{due.scrollIntoView({block:'center'});due.focus({preventScroll:true})})
+ }
+ const days=document.querySelector('#days'), results=document.querySelector('#results')
+ const dayMs=86400000
+ const iso=d=>new Date(d).toISOString().slice(0,10)
+ const today=()=>Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Lagos'}).format(new Date()))
+ const monday=d=>d-((new Date(d).getUTCDay()+6)%7)*dayMs
+ const label=(d,options)=>new Date(d).toLocaleDateString('en-GB',{...options,timeZone:'UTC'})
+ let start=monday(today()), selected=''
+ function resetFilters(){
+  statusSelect.value=platform.value=selected=''
+  start=monday(today())
+ }
+ function draw(){
+  const counts={}
+  let shown=0
+  for(const article of entries.querySelectorAll('article')){
+   const day=article.dataset.day
+   const filter=statusSelect.value
+   const match=(article.dataset.active==='no')===(filter==='past')&&
+    [...article.querySelectorAll('.result')].some(({dataset:j})=>
+     (!platform.value||j.platform===platform.value)&&
+     (!filter||filter==='past'||filter===j.state||(filter==='attention'&&['review','failed','manual','reconnect'].includes(j.state))))
+   if(match&&day)counts[day]=(counts[day]||0)+1
+   article.hidden=!match||!!selected&&day!==selected
+   if(!article.hidden)shown++
+  }
+  const end=start+6*dayMs
+  document.querySelector('.period strong').textContent=label(start,{day:'numeric',month:'short'})+' – '+label(end,{day:'numeric',month:'short',year:'numeric'})
+  days.replaceChildren()
+  for(let i=0;i<7;i++){
+   const d=start+i*dayMs,key=iso(d),count=counts[key]||0
+   const button=document.createElement('button')
+   button.type='button'
+   button.setAttribute('aria-label',label(d,{dateStyle:'full'})+', '+count+' posts')
+   button.setAttribute('aria-pressed',selected===key)
+   if(d===today())button.classList.add('today')
+   button.innerHTML='<span>'+label(d,{weekday:'short'})+'</span><strong>'+new Date(d).getUTCDate()+'</strong><i>'+('•'.repeat(Math.min(3,count)))+'</i>'
+   button.onclick=()=>{selected=selected===key?'':key;draw();days.children[i].focus({preventScroll:true})}
+   days.append(button)
+  }
+  useDate.hidden=!selected||Date.parse(selected)<today()
+  useDate.textContent=document.querySelector('[name=due]').value?'Change post date':'Use date'
+  const scope=selected?label(Date.parse(selected),{day:'numeric',month:'short'}):'All dates'
+  results.textContent=scope+' · '+shown+(shown===1?' post':' posts')
+  if(!shown)results.textContent+=entries.querySelector('article')?' · Try another filter.':' · Save a draft to start planning.'
+ }
+ document.querySelector('#reset').onclick=()=>{resetFilters();draw()}
+ document.querySelector('#today').onclick=()=>{start=monday(today());selected=iso(today());draw()}
+ for(const [id,dir] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{start+=dir*7*dayMs;selected=iso(start);draw()}
+ platform.onchange=statusSelect.onchange=draw
+ draw()
+ route()
+ document.querySelector('[name=due]').addEventListener('change',draw)
+ const refresh=document.querySelector('#refresh')
+ async function reload(){
+  if(entries.contains(document.activeElement)||entries.querySelector('[name=link]')?.value)return
+  try{
+   const response=await fetch('/')
+   if(response.redirected||!response.ok)throw Error()
+   const updated=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('#entries')
+   if(!entries.contains(document.activeElement)&&![...entries.querySelectorAll('[name=link]')].some(el=>el.value)&&updated.innerHTML!==entries.innerHTML){
+    entries.replaceChildren(...updated.childNodes)
+    draw()
+   }
+   refresh.textContent='Updated ✓'
+   setTimeout(()=>refresh.textContent='Refresh ↻',1500)
+  }catch{refresh.textContent='Retry ↻'}
+ }
+ refresh.onclick=reload
+ setInterval(()=>{if(!document.hidden&&!proof.open)reload()},20000)
 }
 document.addEventListener('click',async e=>{
  const button=e.target.closest('.copy')
@@ -66,14 +180,3 @@ document.addEventListener('click',async e=>{
   button.textContent='Copied'
  }catch{button.textContent='Select caption to copy'}
 })
-// Only refresh status markup. Never replace a composer or a handoff being edited.
-const queue=document.querySelector('#queue')
-if(queue)setInterval(async()=>{
- if(document.hidden||queue.contains(document.activeElement)||queue.querySelector('details[open]')||queue.querySelector('[name=link]'))return
- try{
-  const response=await fetch('/')
-  if(response.redirected||!response.ok)return
-  const updated=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('#queue')
-  if(updated&&!queue.contains(document.activeElement)&&!queue.querySelector('details[open]'))queue.replaceChildren(...updated.childNodes)
- }catch{}
-},12000)

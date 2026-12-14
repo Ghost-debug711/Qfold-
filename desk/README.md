@@ -1,4 +1,4 @@
-# SG LABZ Social Desk
+# Cuefold · Private publishing workspace
 
 Private, single-owner Flask app. A standalone Python worker polls SQLite on one always-on Linux host. Live publication has **not been verified**. The shipped configuration simulates publishing, with no credentials needed. No public signup or web-accessible worker trigger.
 
@@ -87,3 +87,9 @@ TikTok requires no credentials. At the due time open Ready to post in TikTok, co
 ## Interface
 
 The mobile composer and desktop queue use server-rendered Jinja, local CSS, inline SVG and vanilla JavaScript. No external design services or runtime CDNs are required. UI guidance came from [Web Design Intelligence](https://github.com/envforge-dev/web-design-intelligence), [Hallmark](https://github.com/Nutlope/hallmark) and [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0). The frame illustration is original. The browser test also captures the mobile composer in /tmp/compose.png and desktop queue in /tmp/desktop.png using synthetic content.
+
+## Cuefold planner
+
+Compose, Planner and Connections share one page. Switching navigation tabs preserves unsaved work in that tab. Save before leaving or reloading. Preview switches between selected captions and media and approximates the content only. Save draft first, then confirm scheduling in Planner. Tap a date to narrow the agenda or tap it again for all dates. Use date prefills the composer in Lagos time, retaining any existing time or suggesting noon. Review that time before saving. Select History to see completed and cancelled posts. Needs attention includes errors, reconnects, uncertain sends and manual handoffs.
+
+Workflow references reviewed during design include [Buffer Publish](https://buffer.com/publish) and [Hootsuite Publishing](https://www.hootsuite.com/platform/publishing). Neither service receives app data.
