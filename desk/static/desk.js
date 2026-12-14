@@ -62,6 +62,7 @@ if(fileInput){
  const review=document.querySelector('#review')
  function destinations(){
   const enabled=checks.filter(el=>el.checked&&!el.disabled)
+  document.querySelector('#count').textContent=enabled.length+' selected'
   review.disabled=!enabled.length
   choose.replaceChildren(...enabled.map(el=>new Option(el.parentElement.textContent.trim(),el.value)))
  }
@@ -166,7 +167,7 @@ if(fileInput){
     draw()
    }
    refresh.textContent='Updated ✓'
-   setTimeout(()=>refresh.textContent='Refresh ↻',1500)
+   setTimeout(()=>refresh.textContent='Refresh',1500)
   }catch{refresh.textContent='Retry ↻'}
  }
  refresh.onclick=reload
@@ -180,3 +181,9 @@ document.addEventListener('click',async e=>{
   button.textContent='Copied'
  }catch{button.textContent='Select caption to copy'}
 })
+if(fileInput){
+ const drop=fileInput.closest('.drop')
+ for(const event of ['dragenter','dragleave','drop']){
+  fileInput.addEventListener(event,()=>drop.classList.toggle('drag',event==='dragenter'))
+ }
+}

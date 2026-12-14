@@ -146,3 +146,82 @@ body[data-tab=connections] #connections{display:block}
  #queue .actions,#queue .result{margin-top:12px;padding-top:12px}
  #queue .hint{margin:0}
 }
+
+/* A paper concertina derived from the folded C in the wordmark. */
+:root{--night:#17191e;--orange:#ff8850;--paper:#f3f4f6;--line:#dcdfe4;--shadow:0 4px 12px #13162206;--rust:#9c390e}
+header{position:sticky;top:0;z-index:4}
+header strong{letter-spacing:-1.4px}
+header b{font-weight:500}
+h1{font-weight:650;letter-spacing:-.05em}
+#composer>.panel,.calendar,article,.cards .panel{box-shadow:var(--shadow)}
+.stage,.cover{background:radial-gradient(ellipse at 26% 90%,#4c3128 0,transparent 55%),var(--night);isolation:isolate;position:relative}
+.stage .drop{min-height:174px;gap:5%;justify-content:flex-start}
+.sculpture{overflow:visible;pointer-events:none}
+.drop .sculpture{width:46%;max-width:248px;max-height:174px;margin-left:4%}
+.drop:hover .sculpture{transform:none}
+.fan{transform-origin:center;transform:rotate(-12deg) scale(.83)}
+.leaf{transform-box:fill-box;transform-origin:15% 50%;transition:transform .6s cubic-bezier(.2,.8,.25,1)}
+.l0{--offset:28px;--tilt:10deg}
+.l1{--offset:19px;--tilt:6deg}
+.l2{--offset:10px;--tilt:2deg}
+.l3{--offset:1px;--tilt:-2deg}
+.l4{--offset:-8px;--tilt:-6deg}
+.l5{--offset:-17px;--tilt:-10deg}
+.upload strong{font-size:22px;letter-spacing:-.6px}
+.upload small{font-size:13px;line-height:1.55}
+.drop:focus-within{outline-offset:-4px}
+#count{font-weight:400;color:var(--sub);float:right;font-size:13px}
+.chips label{min-height:48px}.chips label:has(:checked){background:#fff4ee;color:#8c350f;border-color:#f5ab89}
+#composer .primary{display:flex;align-items:center;justify-content:center;gap:8px}
+#days .today{color:var(--white);background:var(--night)}
+#days .today span,#days .today i{color:var(--orange)}
+#days button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--orange)}
+#queue .hint{padding:10px 0}
+article{scroll-margin-top:86px}
+.gate{max-width:900px;width:90%;margin:12vh auto;display:grid;grid-template-columns:1.2fr 1fr;background:var(--white);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.gate .access{margin:auto;width:100%;border:none;padding:40px}
+.cover{display:grid;place-items:center;min-height:420px}
+.cover svg{width:84%}
+@media(max-width:950px){
+ header{position:static}
+ .stage .drop{min-height:136px}
+ .drop .sculpture{max-height:133px;width:45%;margin-left:1%}
+ .upload strong{font-size:17px}
+ .upload small{font-size:12px}
+ #composer>.panel{box-shadow:none}
+ .chips label{min-height:56px}
+ .gate{max-width:440px;grid-template-columns:1fr;margin:6vh auto}
+ .gate .access{padding:26px}
+ .cover{min-height:200px}
+ .cover svg{max-height:190px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes fold-in{from{transform:translateX(-45px) rotate(-9deg);opacity:.1}to{transform:translateX(0);opacity:1}}
+ @keyframes arrive{from{transform:translateY(9px);opacity:.5}to{transform:none;opacity:1}}
+ @keyframes pop{from{transform:translateY(10px) scale(.98);opacity:.5}to{transform:none;opacity:1}}
+ @keyframes unfold{from{transform:rotate(-12deg) scale(.83)}to{transform:rotate(-2deg) scale(.91) translateX(10px)}}
+ @keyframes roll{from{transform:translateY(16px);opacity:.72}to{transform:translateY(0);opacity:1}}
+ .fan .leaf{animation:fold-in .75s cubic-bezier(.19,.83,.28,1) backwards}
+ .fan .l0{animation-delay:.21s}.fan .l1{animation-delay:.17s}.fan .l2{animation-delay:.13s}.fan .l3{animation-delay:.09s}.fan .l4{animation-delay:.05s}
+ .drop:is(:hover,:focus-within,.drag) .leaf,.cover:hover .leaf{transform:translateX(var(--offset)) rotate(var(--tilt))}
+ body[data-tab] section, .cap:not([hidden]),#days{animation:arrive .28s ease-out}
+ dialog[open]{animation:pop .23s ease-out}
+ button:not(:disabled),.chips label{transition:transform .2s ease,background-color .18s,border-color .18s}
+ button:hover:not(:disabled),.chips label:hover:not(:has(:disabled)){transform:translateY(-2px)}
+ button:active:not(:disabled){transform:scale(.97)}
+ @supports (animation-timeline:view()){
+  .drop .fan{animation:unfold linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+  article,.cards .panel{animation:roll linear both;animation-timeline:view();animation-range:entry 0% entry 25%}
+ }
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+.sculpture .l0{filter:brightness(.44)}
+.sculpture .l1{filter:brightness(.54)}
+.sculpture .l2{filter:brightness(.64)}
+.sculpture .l3{filter:brightness(.75)}
+.sculpture .l4{filter:brightness(.88)}
+@media(prefers-reduced-motion:no-preference){
+ @supports (animation-timeline:scroll()){
+  .drop .fan{animation-timeline:scroll(root);animation-range:0px 165px}
+ }
+}

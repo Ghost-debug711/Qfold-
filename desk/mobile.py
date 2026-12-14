@@ -53,11 +53,14 @@ with tempfile.TemporaryDirectory() as folder:
             )
             page.set_default_timeout(7000)
             page.goto(origin)
+            page.wait_for_timeout(1100)
+            page.screenshot(path="/tmp/access.png")
             page.fill("[type=password]", password)
             page.click(".primary")
             page.fill("[name=ig]", "A study in light.")
             page.fill("[name=threads]", "What catches your eye first?")
             page.locator("#composer h1").click()
+            page.wait_for_timeout(1100)
             page.screenshot(path="/tmp/compose.png")
             page.click("#review")
             page.select_option("#proof select","threads")
@@ -96,11 +99,16 @@ with tempfile.TemporaryDirectory() as folder:
             page.select_option("#platform","ig")
             assert page.locator("article:visible").count()==1
             page.click("#reset")
+            page.wait_for_timeout(400)
             page.screenshot(path="/tmp/desk-mobile.png")
             desktop=b.new_page(viewport={"width":1440,"height":1050},storage_state=page.context.storage_state())
             desktop.goto(origin)
+            desktop.wait_for_timeout(1100)
             desktop.screenshot(path="/tmp/desktop.png",full_page=True)
             assert desktop.locator(".scheduled").count()==2
+            desktop.emulate_media(reduced_motion="reduce")
+            desktop.reload()
+            assert desktop.evaluate("document.getAnimations().length")==0
             desktop.close()
             with sqlite3.connect(folder + "/dry/desk.db") as c:
                 assert c.execute("select due from posts").fetchone()[0] == int(
