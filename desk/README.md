@@ -2,6 +2,10 @@
 
 Private, single-owner Flask app. A standalone Python worker polls SQLite on one always-on Linux host. Live publication has **not been verified**. The shipped configuration simulates publishing, with no credentials needed. No public signup or web-accessible worker trigger.
 
+## See the homepage
+
+For the interactive sample with no credentials, install the requirements as below, then run `.venv/bin/python preview.py --serve` and open http://127.0.0.1:3000/ on a trusted machine. This preview binds to all interfaces. Keep it on a private network. See [Homepage notes](HOMEPAGE.md) for the design review, tour, editing guide and tests.
+
 ## Run from checkout
 
 Use Linux, Python 3.12 with venv, tzdata and FFmpeg (ffprobe and ffmpeg on PATH). Run in the project directory.
@@ -16,7 +20,7 @@ python3 -m venv .venv
 
 Set a new passphrase when prompted. Open http://127.0.0.1:8000 exactly. Use the foreground web process and a separate terminal for the worker if preferred. Stop the worker too when finished. init.py exclusively creates the private, shell-sourced .env with a salted owner hash and independent keys. Never source an untrusted file. Quote provider secrets with single quotes. Never commit secrets or state. The Git allow-list intentionally ignores unrecognized files.
 
-Choose a JPEG or MP4 for Instagram and Threads, or uncheck Instagram for text. Enter separate captions, select a future Lagos minute and save. Review the dated card and confirm simulation. The agenda groups by Lagos calendar day. Completed entries move to History. A tab can be closed. Reopen or refresh for results. Editing returns the post to draft and requires confirmation again. A claimed job may already be in flight. Refresh after a conflict. Cancel remaining individual jobs when a sibling destination has finished.
+Choose a JPEG or MP4 for Instagram and Threads, or uncheck Instagram for text. Enter separate captions or choose **Copy to empty captions** below a filled one. Only selected, empty fields get a copy. Use a **Tomorrow in Lagos** shortcut or pick a future Lagos minute and save. Review the dated card and confirm simulation. The agenda groups by Lagos calendar day. Completed entries move to History. A tab can be closed. Reopen or refresh for results. Editing returns the post to draft and requires confirmation again. A claimed job may already be in flight. Refresh after a conflict. Cancel remaining individual jobs when a sibling destination has finished.
 
 ## Local verification
 
@@ -124,13 +128,15 @@ Overview opens from the signed-in home. The rolling 7 and 28 day views include t
 
 DM Sans and Manrope variable Latin fonts are served from static/ with their respective SIL Open Font Licenses. No remote font requests are needed.
 
-## Sunset tour
+## Homepage and sunset tour
 
-Scroll or swipe through eleven full-height sections. In free scroll the nearest video plays, and the viewer controls when to move on. The two rows under the hero move in opposite directions. Tap an item to explore an example or read about X access. Pause motion stops the rows. The Devices section includes a desktop and phone walkthrough with MP4 downloads. Both are recordings of earlier versions of the workspace.
+The main page uses normal scrolling. **Try a post** opens the inline demo with separate captions, a Friday schedule in Lagos and a simulated connection failure. **Watch the film** plays a one-minute example. **How it works** has six selectable clips. The channel guide, agent examples, inbox and two device walkthroughs follow. **Open demo** in the portable version launches the full practice workspace.
 
-Play the tour starts guided scrolling. It pauses at the channel overview, then waits for each of seven videos to finish before scrolling to the next one. A short device overview precedes the summit. Use the arrow on a film to skip ahead, or Free scroll or Escape to leave guided playback. Click a desktop instruction to jump to its moment in the clip. On phones only the current instruction appears. The recordings use sample data in dry run mode, including the account setup guide, separate captions, per-channel preview, Lagos scheduling, agent permissions and simulated results. Reduced motion disables the automatic rows and smooth scrolling. The play button still starts the guided tour.
+Choose **Play guided tour** to open the full-height version with eleven sections. In free scroll the nearest video plays, and the viewer controls when to move on. The two rows under the hero move in opposite directions. Tap an item to explore an example or read about X access. Pause motion stops the rows. The Devices section includes a desktop and phone walkthrough with MP4 downloads. Both are recordings of earlier versions of the workspace.
 
-Try a post opens practice mode. Try it jumps to the current lesson. Switch the selector to explore the manual TikTok handoff and other scenarios. Practice changes exist only in page memory. Choose Owner sign in on the server version, then Open workspace. The standalone demo never connects to an account.
+The guided tour starts on the first of seven videos and waits for each one to finish before moving on. A short device overview precedes the summit. Use the arrow on a film to skip ahead, or choose Free scroll to explore the tour. Escape or the QFold logo returns to the main page. Click a desktop instruction to jump to its moment in the clip. On phones only the current instruction appears. The recordings use sample data in dry run mode, including the account setup guide, separate captions, per-channel preview, Lagos scheduling, agent permissions and simulated results. Reduced motion disables the automatic rows and smooth scrolling. The play button still starts the guided tour.
+
+Within the full-height tour, Try a post opens practice mode. Try it jumps to the current lesson. Switch the selector to explore the manual TikTok handoff and other scenarios. Practice changes exist only in page memory. Choose Owner sign in on the server version, then Open workspace. The standalone demo never connects to an account.
 
 Edit the film list in `templates/home.html`. Each entry contains an MP4 basename, topic, two headline parts, practice step index and timed cues in seconds. Keep the clip filenames in `preview.py` in sync. `static/story.css` controls the layout, lighting and moving tracks. `static/story.js` draws the seeded landscape and synchronizes chapters with video playback.
 

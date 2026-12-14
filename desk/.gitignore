@@ -69,3 +69,10 @@
 !review/QFold-Reply.jpg
 !review/QFold-Screens.pdf
 !review/QFold-Wide.png
+!templates/welcome.html
+!static/welcome.css
+!static/welcome.js
+!static/day.mp4
+!static/creator.webp
+!test_home.py
+!HOMEPAGE.md

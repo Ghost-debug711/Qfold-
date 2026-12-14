@@ -63,7 +63,39 @@ if(fileInput){
  choose.onchange=showProof
  const checks=[...document.querySelectorAll('[name=to]')]
  const review=document.querySelector('#review')
+ // Reuse a caption only for selected destinations that are still blank.
+ const selectedFields=()=>checks.filter(c=>c.checked&&!c.disabled)
+   .map(c=>document.getElementById('caption_'+c.value))
+ const shortcuts=checks.map(c=>{
+  const field=document.getElementById('caption_'+c.value)
+  const button=document.createElement('button'),feedback=document.createElement('small')
+  button.className='fillCaptions'
+  button.type='button'
+  button.textContent='Copy to empty captions'
+  button.hidden=true
+  feedback.setAttribute('role','status')
+  field.after(button,feedback)
+  field.addEventListener('input',refreshShortcuts)
+  button.onclick=()=>{
+   const blanks=selectedFields().filter(f=>!f.value.trim())
+   if(!field.value.trim()||!blanks.length)return
+   for(const f of blanks){
+    f.value=field.value
+    f.dispatchEvent(new Event('input',{bubbles:true}))
+   }
+   feedback.textContent='Copied to '+blanks.length+' empty caption'+(blanks.length===1?'':'s')+'. Review each before saving.'
+  }
+  return {button,field,feedback}
+ })
+ function refreshShortcuts(){
+  const empty=selectedFields().some(f=>!f.value.trim())
+  for(const {button,field,feedback} of shortcuts){
+   button.hidden=!empty||!field.value.trim()
+   feedback.textContent=''
+  }
+ }
  function destinations(){
+  refreshShortcuts()
   const enabled=checks.filter(el=>el.checked&&!el.disabled)
   document.querySelector('#count').textContent=enabled.length+' selected'
   review.disabled=!enabled.length
@@ -111,6 +143,11 @@ if(fileInput){
  const dayMs=86400000
  const iso=d=>new Date(d).toISOString().slice(0,10)
  const today=()=>Date.parse(new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Lagos'}).format(new Date()))
+ for(const preset of document.querySelectorAll('[data-tomorrow]'))preset.onclick=()=>{
+  const due=document.querySelector('[name=due]')
+  due.value=iso(today()+dayMs)+'T'+preset.dataset.tomorrow
+  due.dispatchEvent(new Event('change',{bubbles:true}))
+ }
  const monday=d=>d-((new Date(d).getUTCDay()+6)%7)*dayMs
  const label=(d,options)=>new Date(d).toLocaleDateString('en-GB',{...options,timeZone:'UTC'})
  let start=monday(today()), selected=''

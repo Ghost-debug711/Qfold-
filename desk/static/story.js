@@ -201,7 +201,7 @@ if(story){
  const set=(k,v)=>story.style.setProperty('--'+k,v)
  const film=()=>stops[active]?.querySelector('video')
  let active=-1,auto=false,travel=0,raf=0,timer=0,resume=false
- const covered=()=>!story.clientHeight||document.hidden||!!document.querySelector('dialog[open]')
+ const covered=()=>!journey.clientHeight||document.hidden||!!document.querySelector('dialog[open]')
  function play(v=film()){
   if(!v||covered())return
   v.muted=true

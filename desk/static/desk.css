@@ -225,3 +225,12 @@ article{scroll-margin-top:86px}
   .drop .fan{animation-timeline:scroll(root);animation-range:0px 165px}
  }
 }
+
+#composer .fillCaptions{font-size:14px;min-height:40px;border:0;background:transparent;padding:4px 0;color:var(--rust);font-weight:650;text-decoration:underline;text-underline-offset:4px}
+#composer .cap [role=status]:empty{display:none}
+
+.quickTimes{display:flex;align-items:center;gap:8px;margin:10px 0 16px;flex-wrap:wrap}
+.quickTimes small{color:var(--sub);margin-right:auto;font-weight:540}
+.quickTimes button{padding:7px 12px;font-size:14px;min-height:42px;border-radius:20px}
+.quickTimes button:is(:hover,:focus-visible){background:var(--tint);color:var(--rust);border-color:var(--orange)}
+@media(max-width:570px){.quickTimes small{width:100%}.quickTimes button{flex:1}}

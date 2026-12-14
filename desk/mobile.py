@@ -2,7 +2,7 @@
 
 import tempfile, subprocess, os, secrets, time, sqlite3, shutil
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 from cryptography.fernet import Fernet
@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as folder:
             page.goto(origin)
             page.wait_for_timeout(1100)
             page.screenshot(path="/tmp/access.png")
-            home_mode = ".storytop .appearance select"
+            home_mode = ".qbar .appearance select"
             dashboard_mode = "header .appearance select"
             def theme(browser_page):
                 return browser_page.locator("html").get_attribute("data-theme")
@@ -70,6 +70,10 @@ with tempfile.TemporaryDirectory() as folder:
             assert theme(page) == "dark"
             page.wait_for_timeout(500)
             page.screenshot(path="/tmp/qfold-night-phone.png")
+            page.emulate_media(reduced_motion="reduce")
+            page.click("[data-guided]")
+            page.wait_for_selector('#story.guided[data-page="2"]')
+            page.click(".free")
             page.click(".faqOpen")
             page.click("#answers .playTour")
             page.wait_for_timeout(1300)
@@ -80,7 +84,9 @@ with tempfile.TemporaryDirectory() as folder:
             page.click("#answers details:nth-of-type(2) summary")
             assert page.is_visible("#answers details:nth-of-type(2) p")
             page.click("#answers .exit")
-            page.click(".intro .tryNow")
+            page.click("[data-exit-tour]")
+            page.click("[data-lab='7']")
+            page.select_option("#labStep", "0")
             page.locator(".demoConnect").first.click()
             assert page.locator(".demoConnect").first.inner_text() == "Connected"
             page.select_option("#labStep", "2")
@@ -105,15 +111,18 @@ with tempfile.TemporaryDirectory() as folder:
             assert page.is_visible(".device.phone")
             page.click(".labHead .exit")
             page.emulate_media(reduced_motion="no-preference")
-            page.click(".storytop .signin")
+            page.click(".qbar .signin")
             page.fill("[type=password]", password)
             page.click("#owner .primary")
-            page.wait_for_selector('.storytop a[href="#overview"]')
-            page.click(".intro .startTour")
-            page.wait_for_selector('#story.guided[data-page="1"]')
-            page.click(".begin")
+            page.wait_for_selector('.qbar a[href="#overview"]')
+            page.click('[data-guided]')
             page.wait_for_selector('#story.guided[data-page="2"]')
-            page.wait_for_function("document.querySelector('video.clip').currentTime > .2")
+            for _ in range(35):
+                if page.locator("video.clip").first.evaluate("v=>v.currentTime>.2"):
+                    break
+                page.wait_for_timeout(100)
+            else:
+                raise AssertionError("Guided video failed to play")
             page.mouse.wheel(0, 860)
             page.wait_for_timeout(320)
             assert page.get_attribute("#story", "data-page") == "2"
@@ -123,8 +132,7 @@ with tempfile.TemporaryDirectory() as folder:
             assert page.input_value("#labStep") == "1"
             page.click(".labHead .exit")
             page.click(".word")
-            page.wait_for_selector('#story[data-page="0"]')
-            page.click('.storytop a')
+            page.click('.qbar a[href="#overview"]')
             page.wait_for_selector('#overview')
             page.wait_for_timeout(1100)
             assert theme(page) == "dark"
@@ -175,6 +183,13 @@ with tempfile.TemporaryDirectory() as folder:
             page.click('.new')
             for key in ('yt','pin','sub'):
                 page.click(f'.chips label:has(input[value={key}])')
+            page.fill('#caption_ig', 'Base caption')
+            page.fill('#caption_threads', 'Keep this version')
+            page.click('#ig .fillCaptions')
+            assert page.input_value('#caption_yt') == 'Base caption'
+            assert page.input_value('#caption_threads') == 'Keep this version'
+            assert page.input_value('#caption_fb') == ''
+            assert page.inner_text('#yt output').startswith('12 /')
             page.fill('[name=yt_title]', 'Test reel')
             page.select_option('[name=yt_audience]', 'no')
             page.fill('[name=pin_board]', '2345')
@@ -193,6 +208,10 @@ with tempfile.TemporaryDirectory() as folder:
             page.locator("#composer h1").click()
             page.wait_for_timeout(1100)
             page.screenshot(path="/tmp/compose.png")
+            page.click('[data-tomorrow="20:00"]')
+            tomorrow = datetime.now(ZoneInfo('Africa/Lagos')).date()+timedelta(days=1)
+            assert page.input_value('[name=due]') == tomorrow.isoformat() + 'T20:00'
+            page.fill('[name=due]', '')
             page.select_option(dashboard_mode, "system")
             assert theme(page) == "light"
             assert page.input_value(home_mode) == "system"

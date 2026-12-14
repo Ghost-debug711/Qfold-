@@ -8,6 +8,8 @@ from jinja2 import Template
 HERE = Path(__file__).resolve().parent
 CLIPS = ("connect", "compose", "captions", "check", "plan", "delegate", "deliver")
 MEDIA = {
+    "day.mp4": "video/mp4",
+    "creator.webp": "image/webp",
     **{name + ".mp4": "video/mp4" for name in (*CLIPS, "wide", "tour")},
     **{name + "-poster.jpg": "image/jpeg" for name in CLIPS},
     "wide.jpg": "image/jpeg",
@@ -41,6 +43,7 @@ def page(hosted=False):
     html = Template(
         s[s.index("{% macro appearance") : s.index("{% macro sculpture")]
         + (templates / "home.html").read_text()
+        + (templates / "welcome.html").read_text()
         + """<header><a href="#home" class="brand"><strong>‹ QFold</strong></a>{% if hosted %}<a class="updatesLink" href="/updates/">Videos &amp; photos</a>{% endif %}<b>Dry run</b>{{appearance()}}</header><main>"""
         + (templates / "studio.html").read_text()
         + "</main>"
@@ -48,12 +51,12 @@ def page(hosted=False):
     assets = HERE / "static"
     css = "\n".join(
         (assets / (p + ".css")).read_text()
-        for p in ["desk", "pulse", "story", "theme", "studio"]
+        for p in ["desk", "pulse", "story", "theme", "studio", "welcome"]
     )
     for font in ("dm-sans", "manrope"):
         css = css.replace(font + ".woff2", "/static/" + font + ".woff2")
         css += "\n/*" + (assets / (font + "-OFL.txt")).read_text() + "*/"
-    js = (assets / "story.js").read_text() + "\n;" + (assets / "studio.js").read_text()
+    js = (assets / "story.js").read_text() + "\n;" + (assets / "studio.js").read_text() + "\n;" + (assets / "welcome.js").read_text()
     result = (
         '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold</title><script>'
         + (assets / "theme.js").read_text()

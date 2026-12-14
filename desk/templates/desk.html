@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold · Publishing</title><script src="/static/theme.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script><link rel="stylesheet" href="/static/theme.css">{% if not login %}<link rel="stylesheet" href="/static/studio.css"><script defer src="/static/studio.js"></script>{% endif %}<link rel="stylesheet" href="/static/channels.css"></head><body {% if login %}data-tab="home"{% endif %}>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QFold · Publishing</title><script src="/static/theme.js"></script><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script><link rel="stylesheet" href="/static/theme.css"><link rel="stylesheet" href="/static/studio.css">{% if not login %}<script defer src="/static/studio.js"></script>{% endif %}<link rel="stylesheet" href="/static/channels.css"><link rel="stylesheet" href="/static/welcome.css"><script defer src="/static/welcome.js"></script></head><body {% if login %}data-tab="home"{% endif %}>
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
 {% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
 {% macro appearance() %}
@@ -55,6 +55,7 @@
 {{appearance()}}<form method="post" action="/logout">{{csrf()}}<button>Sign out</button></form>{% endif %}</header>
 {% for msg in get_flashed_messages() %}<aside role="alert">{{msg}} <button type="button" id="dismiss">Dismiss</button></aside>{% endfor %}
 {% include 'home.html' %}
+{% include 'welcome.html' %}
 {% if login %}
 <dialog id="owner" aria-label="Owner sign in"><button type="button" class="exit" aria-label="Close sign in">×</button><div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open QFold →</button></form></div></dialog>
 {% else %}
@@ -99,6 +100,8 @@
 </div><div id="tools" hidden><span></span><button type="button" id="replace">Replace</button><button type="button" id="clear">Remove</button></div>
 {% include 'destinations.html' %}
 <label>Post time <span class="zone">Africa/Lagos · UTC+1</span><input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
+<div class="quickTimes" role="group" aria-label="Tomorrow in Lagos"><small>Tomorrow in Lagos</small>
+{% for time in ['09:00','13:00','20:00'] %}<button type="button" data-tomorrow="{{time}}">{{time}}</button>{% endfor %}</div>
 <button class="primary">{{'Return to draft' if edit else 'Save draft'}} →</button>
 {% if edit %}<p>Saving removes the previous schedule. <a href="/">Discard edits</a></p>{% endif %}
 </form></section>
