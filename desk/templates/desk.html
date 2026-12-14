@@ -1,37 +1,57 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SG LABZ · Social Desk</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script></head><body>
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
 {% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
-<header><strong>SG LABZ</strong><span>Social Desk</span>{% if not login %}<form method="post" action="/logout">{{csrf()}}<button>Sign out</button></form>{% endif %}</header>
+{% macro mark(p) %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if p=='ig' %}<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.1"/>
+{% elif p=='threads' %}<path d="M20 8C19 4 16 2 12 2 6 2 3 6 3 12s3 10 9 10c9 0 12-10 1-10-6 0-6 6-1 6 5 0 6-15-3-10"/>
+{% elif p=='x' %}<path d="M3 3h5L21 21h-5zM20 3l-7 8M4 21l7-8"/>
+{% elif p=='tt' %}<path d="M14 3h2q1 5 5 5v3l-5-1v6a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3V3Z"/>
+{% elif p=='composer' %}<path d="M5 15 17 3l4 4L9 19l-6 2zM14 6l4 4"/>
+{% elif p=='queue' %}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 11h18M8 16h3"/>
+{% elif p=='connections' %}<path d="M9 15l6-6M8 10l-3 3a4 4 0 0 0 6 6l3-3M16 14l3-3a4 4 0 0 0-6-6l-3 3"/>
+{% endif %}</svg>{% endmacro %}
+<header><strong>SG LABZ</strong><span>Social Desk</span>{% if not login %}
+<nav>{% for key,title in [('composer','Compose'),('queue','Queue'),('connections','Connections')] %}<a href="#{{key}}">{{mark(key)}}{{title}}</a>{% endfor %}</nav>
+<b class="{{'live' if live}}">{{'Live' if live else 'Dry run'}}</b>
+<form method="post" action="/logout">{{csrf()}}<button>Sign out</button></form>{% endif %}</header>
 {% for msg in get_flashed_messages() %}<aside role="alert">{{msg}} <button type="button" id="dismiss">Dismiss</button></aside>{% endfor %}
 {% if login %}
 <form class="access panel" method="post">{{csrf()}}<small>PRIVATE WORKSPACE</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open Social Desk →</button></form>
 {% else %}
-<nav><a href="#composer">Compose</a><a href="#queue">Queue · {{posts|length}}</a><a href="#connections">Connections</a><b>{{'LIVE' if live else 'DRY RUN'}}</b></nav>
 <main>
 <section id="composer">
-<small>01 / COMPOSER</small><h1>{{'Edit post' if edit else 'New post'}}</h1>
+<div class="heading"><h1>{{'Edit post' if edit else 'New post'}}</h1><time id="clock"></time></div>
 <form action="/draft" method="post" enctype="multipart/form-data" class="panel">
 {% if edit %}{{revision(edit)}}<input type="hidden" name="id" value="{{edit.id}}">{% else %}{{csrf()}}{% endif %}
-<label class="drop"><span>＋ Choose media</span>JPEG, PNG or MP4 · up to 300 MB<input type="file" name="file" accept=".jpg,.jpeg,.png,.mp4"></label>
+<div class="stage">
+<label class="drop">
+<svg viewBox="0 0 180 140" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4">
+<path opacity=".35" d="M10 89 90 51 170 89 90 127Z M10 70 90 32 170 70 90 108Z"/>
+<path d="M10 51 90 13 170 51 90 89Z" fill="currentColor" fill-opacity=".08"/>
+<path d="M10 51v38M170 51v38M90 89v38" stroke-dasharray="2 4"/>
+<path d="M90 40v22M79 51h22" stroke-width="3"/></svg>
+<div><strong>Choose media</strong><span>or drop a file here</span><small>JPEG or PNG · 8 MB<br>MP4 · 300 MB</small></div>
+<input type="file" name="file" aria-label="Choose media" accept=".jpg,.jpeg,.png,.mp4"></label>
 <div id="preview">{% if edit and edit.asset %}{% if media(edit.asset)=='VIDEO' %}<video controls src="/asset/{{edit.asset}}" playsinline></video>{% else %}<img alt="Post preview" src="/asset/{{edit.asset}}">{% endif %}<label><input name="remove" type="checkbox"> Remove media</label>{% endif %}</div>
+</div><div id="tools" hidden><span></span><button type="button" id="replace">Replace</button><button type="button" id="clear">Remove</button></div>
 <h3>Destinations</h3>
-<div class="chips">{% for p,name in names.items() %}<label><input type="checkbox" name="to" value="{{p}}" {{'checked' if (edit and p in edit.caps) or (not edit and p in ['ig','threads'])}} {{'disabled' if p=='x' and not configured(p)}}>{{name}}</label>{% endfor %}</div>
-{% for p,name in names.items() %}<label class="cap" id="{{p}}"><output></output>{{name}} {{'· text only' if p=='x' else '· manual' if p=='tt' else ''}}<textarea name="{{p}}" rows="3" placeholder="Write for {{name}}…">{{edit.caps.get(p,'') if edit else ''}}</textarea></label>{% endfor %}
-<label>Post time · Africa/Lagos (UTC+1)<input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
+<div class="chips">{% for p,name in names.items() %}<label><input type="checkbox" name="to" value="{{p}}" {{'checked' if (edit and p in edit.caps) or (not edit and p in ['ig','threads'])}} {{'disabled' if p=='x' and not configured(p)}}>{{mark(p)}}{{name}}</label>{% endfor %}</div>
+{% for p,name in names.items() %}<label class="cap" id="{{p}}"><output></output>{{name}} {{'· text only' if p=='x' else '· manual' if p=='tt' else ''}}<textarea name="{{p}}" rows="2" placeholder="Write for {{name}}…">{{edit.caps.get(p,'') if edit else ''}}</textarea></label>{% endfor %}
+<label>Post time <span class="zone">Africa/Lagos · UTC+1</span><input type="datetime-local" name="due" value="{{local(edit.due,'%Y-%m-%dT%H:%M') if edit and edit.due else ''}}"></label>
 <button class="primary">{{'Return to draft' if edit else 'Save draft'}} →</button>
 {% if edit %}<p>Saving removes the previous schedule. <a href="/">Discard edits</a></p>{% endif %}
 </form></section>
-<section id="queue"><small>02 / AFRICA/LAGOS</small><h1>Publishing queue</h1>
-{% if not live %}<p class="hint">Simulation only · Nothing is sent to your accounts.</p>{% endif %}
+<section id="queue"><div class="heading"><h1>Queue</h1><a href="/?refresh={{now}}#queue" id="refresh">Refresh ↻</a></div>
+{% if not live %}<p class="hint">Dry run is on. Posts stay in this workspace.</p>{% endif %}
 {% for group in [true,false] %}
-{% if not group %}<details><summary>History &amp; cancelled posts</summary>{% endif %}
+{% if not group %}<details><summary>History and cancellations</summary>{% endif %}
 {% for row in posts if (row.jobs|rejectattr('state','in',['published','cancelled'])|list|length>0)==group %}
 {% if loop.changed(local(row.due,'%A %d %B %Y')) %}<h3>{{local(row.due,'%A %d %B %Y')}}</h3>{% endif %}
 <article class="panel" id="post{{row.id}}">
-<small>#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
+<small class="number">#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
 <h2>{{local(row.due,'%H:%M WAT') if row.due else 'No time selected'}}</h2>
 {% if row.asset %}<a href="/asset/{{row.asset}}">View media →</a>{% endif %}
-{% for j in row.jobs %}<div class="result"><span class="status {{j.state}}">{{'Ready to post in TikTok' if j.state=='manual' else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{names[j.p]}}</strong><p>{{j.caption}}</p>
+{% for j in row.jobs %}<div class="result"><span class="status {{j.state}}">{{'Ready to post in TikTok' if j.state=='manual' else 'Published · fetching link' if j.state=='linking' else j.state|capitalize}}</span><strong>{{mark(j.p)}}{{names[j.p]}}</strong><p>{{j.caption}}</p>
 {% if not row.editable and j.state in ['scheduled','processing','ready','reconnect','manual'] and j.lease<=now %}<form method="post" action="/stop/{{j.id}}">{{csrf()}}<button>Cancel {{names[j.p]}}</button></form>{% endif %}
 {% if j.note %}<em>{{j.note}}</em>{% endif %}
 {% if j.remote %}<small>ID {{j.remote}}</small>{% endif %}
@@ -43,16 +63,16 @@
 <form method="post" action="/post/{{row.id}}/cancel">{{revision(row)}}<button>Cancel</button></form></div>
 {% if row.jobs[0].state=='draft' %}<form method="post" action="/post/{{row.id}}/schedule">{{revision(row)}}<button class="primary">Confirm {{'schedule' if live else 'simulation'}} · {{local(row.due)}} {{'WAT' if row.due}}</button></form>{% endif %}{% endif %}
 </article>
-{% else %}<p>{{'Save a draft to review it here before scheduling.' if group else 'No history yet.'}}</p>{% endfor %}
+{% else %}<p>{{'Your queue is empty. Save a draft to review it here.' if group else 'No history yet.'}}</p>{% endfor %}
 {% if not group %}</details>{% endif %}{% endfor %}
-<a href="/?refresh={{now}}#queue">Refresh queue ↻</a>
+
 </section>
-<section id="connections"><small>03 / PROFILES</small><h1>Connections</h1><div class="cards">
+<section id="connections"><h1>Connections</h1><div class="cards">
 {% for p,name in names.items() %}{% set a=accounts.get(p) %}
-<div class="panel"><h2>{{name}}</h2><p>{{{'ig':'Professional · Image / Reel','threads':'Text / Image / Video','tt':'Manual · Video handoff','x':'Text only · Metered API'}[p]}}</p>
-{% if p!='tt' %}
+<div class="panel"><h2>{{mark(p)}}{{name}}</h2><p>{{{'ig':'Professional · Image / Reel','threads':'Text / Image / Video','tt':'Manual · Video handoff','x':'Text only · Metered API'}[p]}}</p>
+{% if p=='tt' %}<small>Manual only</small>{% else %}
 {% if a %}<strong>@{{a.handle}}</strong><p>{{'Reconnect required' if a.expires<=now else 'Expires '+local(a.expires)+' WAT'}}</p>{% endif %}
-{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button>{{'Reconnect' if a else 'Connect'}}</button></form>{% else %}<small>DISABLED · SETUP NEEDED</small>{% endif %}
+{% if configured(p) %}<form method="post" action="/connect/{{p}}">{{csrf()}}<button>{{'Reconnect' if a else 'Connect'}}</button></form>{% else %}<small>Setup required</small>{% endif %}
 {% if a %}<form method="post" action="/disconnect/{{p}}">{{csrf()}}<button>Disconnect</button></form>{% endif %}
 {% endif %}</div>{% endfor %}
 </div></section></main>{% endif %}</body></html>

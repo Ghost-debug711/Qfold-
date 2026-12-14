@@ -57,6 +57,15 @@ with tempfile.TemporaryDirectory() as folder:
             page.click(".primary")
             page.fill("[name=ig]", "A study in light.")
             page.fill("[name=threads]", "What catches your eye first?")
+            page.locator("#composer h1").click()
+            page.screenshot(path="/tmp/compose.png")
+            assert page.evaluate("document.querySelector('#composer .primary').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top")
+            page.set_viewport_size({"width":320,"height":640})
+            assert page.evaluate("document.documentElement.scrollWidth<=320")
+            page.set_viewport_size({"width":390,"height":844})
+            page.set_input_files("[name=file]", file)
+            page.click("#clear")
+            assert page.locator("video").count()==0
             page.set_input_files("[name=file]", file)
             due = datetime.fromtimestamp(time.time() + 3600, ZoneInfo("Africa/Lagos"))
             page.fill("[name=due]", due.strftime("%Y-%m-%dT%H:%M"))
@@ -69,6 +78,11 @@ with tempfile.TemporaryDirectory() as folder:
             page.wait_for_selector(".scheduled")
             assert page.evaluate("document.documentElement.scrollWidth<=390")
             page.screenshot(path="/tmp/desk-mobile.png", full_page=True)
+            desktop=b.new_page(viewport={"width":1440,"height":1050},storage_state=page.context.storage_state())
+            desktop.goto(origin)
+            desktop.screenshot(path="/tmp/desktop.png",full_page=True)
+            assert desktop.locator(".scheduled").count()==2
+            desktop.close()
             with sqlite3.connect(folder + "/dry/desk.db") as c:
                 assert c.execute("select due from posts").fetchone()[0] == int(
                     due.replace(second=0).timestamp()
