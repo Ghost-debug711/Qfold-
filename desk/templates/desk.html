@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cuefold · Publishing</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kivo · Publishing</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script></head><body>
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
 {% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
 {% macro mark(p) %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -27,13 +27,13 @@
 <g class="fan">
 {% for n in range(6) %}<g class="leaf l{{n}}"><use href="#leaf" x="{{(5-n)*16}}" y="{{(5-n)*3}}"/></g>{% endfor %}
 </g></svg>{% endmacro %}
-<header><a class="brand" href="#home"><strong><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 16 15 3h15L17 16l13 13H15Z"/><path class="fold" d="M2 16h15l13 13H15z"/></svg>Cuefold</strong></a>{% if not login %}
+<header><a class="brand" href="#home"><strong><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 16 15 3h15L17 16l13 13H15Z"/><path class="fold" d="M2 16h15l13 13H15z"/></svg>Kivo</strong></a>{% if not login %}
 <nav>{% for key,title in [('overview','Overview'),('composer','Compose'),('queue','Planner'),('connections','Accounts')] %}<a href="#{{key}}">{{mark(key)}}{{title}}</a>{% endfor %}</nav>
 <time id="clock"></time><b class="{{'live' if live}}">{{'Live' if live else 'Dry run'}}</b>
 <form method="post" action="/logout">{{csrf()}}<button>Sign out</button></form>{% endif %}</header>
 {% for msg in get_flashed_messages() %}<aside role="alert">{{msg}} <button type="button" id="dismiss">Dismiss</button></aside>{% endfor %}
 {% if login %}
-<div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open Cuefold →</button></form></div>
+<div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open Kivo →</button></form></div>
 {% else %}
 {% include 'home.html' %}<main>
 <section id="overview">
@@ -94,7 +94,7 @@
 <button id="reset">Reset</button></div>
 <div class="scope"><div id="results" aria-live="polite"></div><button type="button" id="useDate" hidden>Use date</button></div>
 <div id="entries">
-{% if not live %}<p class="hint">Dry run · Posts stay in Cuefold.</p>{% endif %}
+{% if not live %}<p class="hint">Dry run · Posts stay in Kivo.</p>{% endif %}
 {% for group in [true,false] %}
 
 {% for row in posts if (row.jobs|rejectattr('state','in',['published','cancelled'])|list|length>0)==group %}

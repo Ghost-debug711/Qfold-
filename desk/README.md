@@ -1,4 +1,4 @@
-# Cuefold · Private publishing workspace
+# Kivo · Private publishing workspace
 
 Private, single-owner Flask app. A standalone Python worker polls SQLite on one always-on Linux host. Live publication has **not been verified**. The shipped configuration simulates publishing, with no credentials needed. No public signup or web-accessible worker trigger.
 
@@ -88,7 +88,7 @@ TikTok requires no credentials. At the due time open Ready to post in TikTok, co
 
 The mobile composer and desktop queue use server-rendered Jinja, local CSS, inline SVG and vanilla JavaScript. No external design services or runtime CDNs are required. UI guidance came from [Web Design Intelligence](https://github.com/envforge-dev/web-design-intelligence), [Hallmark](https://github.com/Nutlope/hallmark) and [Unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0). The frame illustration is original. The browser test also captures the mobile composer in /tmp/compose.png and desktop queue in /tmp/desktop.png using synthetic content.
 
-## Cuefold planner
+## Kivo planner
 
 Compose, Planner and Connections share one page. Switching navigation tabs preserves unsaved work in that tab. Save before leaving or reloading. Preview switches between selected captions and media and approximates the content only. Save draft first, then confirm scheduling in Planner. Tap a date to narrow the agenda or tap it again for all dates. Use date prefills the composer in Lagos time, retaining any existing time or suggesting noon. Review that time before saving. Select History to see completed and cancelled posts. Needs attention includes errors, reconnects, uncertain sends and manual handoffs.
 
@@ -102,8 +102,10 @@ Overview opens from the signed-in home. The rolling 7 and 28 day views include t
 
 DM Sans and Manrope variable Latin fonts are served from static/ with their respective SIL Open Font Licenses. No remote font requests are needed.
 
-## Full-screen homepage
+## Day-to-night homepage
 
-After sign-in, Cuefold opens a single-screen animated workflow example. Scroll, swipe vertically, move the range slider, or select a chapter to move in either direction. Play runs once. The reduced-motion preference starts paused and allows direct chapter selection. Open workspace goes to #overview and the wordmark returns to #home. The story is illustrative and performs no publishing or API calls.
+The private home is a single full-screen landscape with six scroll stops. Scroll, swipe, focus the scene and use Page Down, or use the bottom chapter controls. Open workspace takes you to #overview. Select the Kivo wordmark to return. The landscape is decorative and all post captions and status examples are illustrative. No API calls are made by the story.
 
-Edit the original sunset, example captions and headings in templates/home.html. The visual transitions live in static/story.css. static/story.js synchronizes the CSS animations with playback and input. Fonts are local and no images, videos or animation packages are required.
+Edit headings and the custom ridge lettering in templates/home.html. static/story.css controls the sky, typography, transitions and lighting. static/story.js draws repeatable SVG mountain profiles and pine trees, then maps actual scroll position to the CSS scene. Reduced motion switches scenery at chapter boundaries and disables smooth scrolling.
+
+Kivo is a browser app. Use an authenticated HTTPS deployment for access on phones or other computers. Windows and macOS refer to browser clients. The server setup remains Linux. No native packages or cross-platform certification are included.

@@ -58,13 +58,17 @@ with tempfile.TemporaryDirectory() as folder:
             page.fill("[type=password]", password)
             page.click(".primary")
             page.wait_for_selector('#story')
-            page.click('#motion')
-            page.mouse.wheel(0,220)
-            page.wait_for_timeout(400)
-            assert int(page.input_value('#scrub'))>30
+            page.mouse.move(180,380)
+            page.mouse.wheel(0,700)
+            page.wait_for_timeout(950)
+            assert page.inner_text('.routebar output')=='02 / 06'
             page.click('.chapters button:last-child')
-            page.wait_for_timeout(850)
-            assert page.input_value('#scrub')=='300'
+            page.wait_for_timeout(1350)
+            assert page.inner_text('.routebar output')=='06 / 06'
+            assert page.locator('.letters').bounding_box()['y']<600
+            page.click('.advance')
+            page.wait_for_timeout(1350)
+            assert page.inner_text('.routebar output')=='01 / 06'
             page.click('.storytop a')
             page.wait_for_selector('#overview')
             page.wait_for_timeout(1100)
