@@ -26,3 +26,6 @@
 !static/*-OFL.txt
 !static/pulse.js
 !static/pulse.css
+!static/story.css
+!static/story.js
+!templates/home.html

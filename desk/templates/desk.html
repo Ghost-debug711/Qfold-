@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cuefold · Publishing</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cuefold · Publishing</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script><link rel="stylesheet" href="/static/story.css"><script defer src="/static/story.js"></script></head><body>
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
 {% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
 {% macro mark(p) %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -27,7 +27,7 @@
 <g class="fan">
 {% for n in range(6) %}<g class="leaf l{{n}}"><use href="#leaf" x="{{(5-n)*16}}" y="{{(5-n)*3}}"/></g>{% endfor %}
 </g></svg>{% endmacro %}
-<header><strong><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 16 15 3h15L17 16l13 13H15Z"/><path class="fold" d="M2 16h15l13 13H15z"/></svg>Cuefold</strong>{% if not login %}
+<header><a class="brand" href="#home"><strong><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 16 15 3h15L17 16l13 13H15Z"/><path class="fold" d="M2 16h15l13 13H15z"/></svg>Cuefold</strong></a>{% if not login %}
 <nav>{% for key,title in [('overview','Overview'),('composer','Compose'),('queue','Planner'),('connections','Accounts')] %}<a href="#{{key}}">{{mark(key)}}{{title}}</a>{% endfor %}</nav>
 <time id="clock"></time><b class="{{'live' if live}}">{{'Live' if live else 'Dry run'}}</b>
 <form method="post" action="/logout">{{csrf()}}<button>Sign out</button></form>{% endif %}</header>
@@ -35,40 +35,9 @@
 {% if login %}
 <div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open Cuefold →</button></form></div>
 {% else %}
-<main>
+{% include 'home.html' %}<main>
 <section id="overview">
- <div class="runway">
-  <div class="mast">
-   <div class="mast-copy">
-    <p>{{local(now,'%A, %d %B %Y')}} · Lagos</p>
-    <h1>Publishing<br>overview<span>.</span></h1>
-    <div class="mast-actions"><a class="new" href="#composer"><span>+</span> New post</a>
-    <a class="jump" href="#queue" data-filter="scheduled">Planner →</a></div>
-   </div>
-   <svg class="helix" viewBox="0 0 540 420" aria-hidden="true">
-    <defs>
-     <linearGradient id="copper" x1="0" y1="0" x2=".94" y2=".72">
-      <stop stop-color="#fff0c9"/><stop offset=".26" stop-color="#ffae68"/><stop offset=".64" stop-color="#ff6525"/><stop offset="1" stop-color="#923010"/>
-     </linearGradient>
-     <linearGradient id="crease" x2=".25" y2="1">
-      <stop stop-color="#260e0a"/><stop offset=".42" stop-color="#b43a14"/><stop offset="1" stop-color="#ff8c42"/>
-     </linearGradient>
-     <g id="sheet">
-      <path d="M-72 -84H77L40 0H-111Z" fill="url(#copper)" stroke="#ffbf81" stroke-width=".8"/>
-      <path d="M-111 0H40L77 84H-72Z" fill="url(#crease)" stroke="#ec7036" stroke-width=".65"/>
-      <path d="M-111 0H40" stroke="#ffd1a2" stroke-width=".65"/>
-     </g>
-    </defs>
-    <g transform="translate(270 210)">
-     <circle r="185" stroke="#ffffff32" stroke-dasharray="1 8" stroke-width="3" fill="none"/>
-     <g class="rotor">
-     {% for n in range(25) %}<g transform="rotate({{n*10-120}}) translate(103 0)"><g class="blade"><use href="#sheet"/></g></g>{% endfor %}
-     </g>
-    </g>
-   </svg>
-   <button class="down" type="button"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v15M2 10l6 6 6-6"/></svg>View activity</button>
-  </div>
- </div>
+ <div class="topline"><div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1></div><a class="new" href="#composer"><span>+</span> New post</a></div>
  <div class="board">
   <div class="activity">
    <div class="row"><h2>Publishing activity</h2><select id="range" aria-label="Date range"><option value="7">Last 7 days</option><option value="28">Last 28 days</option><option value="-7">Next 7 days</option></select></div>

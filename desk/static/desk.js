@@ -72,7 +72,7 @@ if(fileInput){
  proof.onclose=()=>proof.querySelector('#sample').replaceChildren()
  function route(){
   const id=location.hash.slice(1)
-  const tab=(!id||id==='overview')?'overview':id==='connections'?id:id==='queue'||id.startsWith('post')?'queue':'composer'
+  const tab=(!id||id==='home')?'home':id==='overview'?'overview':id==='connections'?id:id==='queue'||id.startsWith('post')?'queue':'composer'
   document.body.dataset.tab=tab
   if(tab==="overview")document.dispatchEvent(new Event("overview"))
   document.querySelectorAll('nav a').forEach(a=>{

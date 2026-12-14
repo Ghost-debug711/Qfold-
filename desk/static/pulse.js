@@ -109,9 +109,3 @@ if(document.getElementById('overview')){
  document.addEventListener('overview',summary)
  requestAnimationFrame(()=>requestAnimationFrame(summary))
 }
-
-document.querySelector('.down')?.addEventListener('click',()=>{
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
- document.querySelector('.board').scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'})
- document.querySelector('#range').focus({preventScroll:true})
-})

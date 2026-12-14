@@ -57,18 +57,19 @@ with tempfile.TemporaryDirectory() as folder:
             page.screenshot(path="/tmp/access.png")
             page.fill("[type=password]", password)
             page.click(".primary")
+            page.wait_for_selector('#story')
+            page.click('#motion')
+            page.mouse.wheel(0,220)
+            page.wait_for_timeout(400)
+            assert int(page.input_value('#scrub'))>30
+            page.click('.chapters button:last-child')
+            page.wait_for_timeout(850)
+            assert page.input_value('#scrub')=='300'
+            page.click('.storytop a')
             page.wait_for_selector('#overview')
             page.wait_for_timeout(1100)
             assert page.inner_text('#volume')=='0'
             page.screenshot(path='/tmp/empty.png')
-            start_transform=page.locator('.rotor').evaluate('(el)=>getComputedStyle(el).transform')
-            page.evaluate('scrollTo(0,180)')
-            page.wait_for_timeout(200)
-            assert start_transform!=page.locator('.rotor').evaluate('(el)=>getComputedStyle(el).transform')
-            page.click('.down')
-            page.wait_for_timeout(900)
-            assert page.locator('.board').bounding_box()['y']<70
-            page.evaluate('scrollTo(0,0)')
             page.click('.new')
             page.fill("[name=ig]", "A study in light.")
             page.fill("[name=threads]", "What catches your eye first?")
@@ -115,7 +116,7 @@ with tempfile.TemporaryDirectory() as folder:
             page.wait_for_timeout(400)
             page.screenshot(path="/tmp/desk-mobile.png")
             desktop=b.new_page(viewport={"width":1440,"height":1050},storage_state=page.context.storage_state())
-            desktop.goto(origin)
+            desktop.goto(origin+"/#overview")
             desktop.wait_for_timeout(1100)
             desktop.screenshot(path="/tmp/desktop.png",full_page=True)
             assert desktop.locator(".scheduled").count()==2
@@ -129,7 +130,7 @@ with tempfile.TemporaryDirectory() as folder:
             desktop.wait_for_selector('#queue article')
             desktop.emulate_media(reduced_motion="reduce")
             desktop.reload()
-            assert desktop.evaluate("document.getAnimations().length")==0
+            assert desktop.evaluate("document.getAnimations().filter(a=>a.playState==='running').length")==0
             desktop.close()
             with sqlite3.connect(folder + "/dry/desk.db") as c:
                 assert c.execute("select due from posts").fetchone()[0] == int(

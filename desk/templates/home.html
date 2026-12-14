@@ -1,0 +1,46 @@
+<div id="story" aria-label="Cuefold publishing demo">
+<svg class="defs" aria-hidden="true" width="0" height="0">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#361e32"/><stop offset=".32" stop-color="#ea6745"/><stop offset=".58" stop-color="#ffb35a"/><stop offset="1" stop-color="#451f26"/></linearGradient>
+<linearGradient id="tide" x2=".1" y2="1"><stop stop-color="#ffac63"/><stop offset=".45" stop-color="#ae4740"/><stop offset="1" stop-color="#251c31"/></linearGradient>
+<symbol id="coast" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+<path fill="url(#sky)" d="M0 0H800V600H0Z"/>
+<circle cx="498" cy="263" r="101" fill="#ffe5a1"/>
+<path fill="#d95c3e" d="M0 223Q120 193 207 267L262 258 375 305 453 297 516 330 662 224 800 180V390H0Z"/>
+<path fill="#a13a32" d="M0 201L87 219 123 244 177 249 272 310 360 322 435 358 553 339 635 283 800 236V395H0Z"/>
+<path fill="#612737" d="M0 220 98 247 178 310 240 325 282 347 342 359 398 382 584 357 680 310 800 271V394H0Z"/>
+<path fill="url(#tide)" d="M0 371H800V600H0Z"/>
+{% for i in range(35) %}<path d="M{{455+(i*31)%60-i}} {{373+i*5}}h{{15+(i*23)%57+i}}" stroke="#ffce80" opacity="{{0.95-i*0.024}}" stroke-width="{{1+i%3}}"/>{% endfor %}
+<path fill="#321c2d" d="M800 172L757 205 718 269 670 294 643 342 566 381 540 395 800 420ZM0 260L77 292 98 334 194 359 271 403 310 428 0 477Z"/>
+<path fill="#141321" d="M800 356L724 394 658 454 599 475 507 535 328 600H800ZM0 349L68 374 93 423 182 454 275 510 311 517 444 600H0Z"/>
+<g fill="none" stroke="#331b29" stroke-width="3"><path d="M284 148q14 0 22 9 5-12 19-17M355 167q8-1 14 5 4-8 13-9M237 177q9-1 16 6 4-9 14-11"/></g>
+</symbol>
+</defs></svg>
+<svg class="vista" aria-hidden="true"><use href="#coast"/></svg>
+<div class="storytop"><strong><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ff753e" d="M2 16 15 3h15L17 16l13 13H15Z"/><path fill="#ffae74" d="M2 16h15l13 13H15z"/></svg>Cuefold</strong><a href="#overview">Open workspace →</a></div>
+<div class="sequence">
+ <div class="words">
+ {% for title,em,desc in [('One image.','One draft.','Choose your media and save it for later.'),('Two channels.','Two captions.','Write for Instagram and Threads separately.'),('Set the time.','Step away.','Cuefold sends from the server, even when your phone is off.'),('See what','went live.','Check each channel’s result and open the published post.')] %}
+ <div class="line"><h1>{{title}}<br><span>{{em}}</span></h1><p>{{desc}}</p></div>
+ {% endfor %}
+ </div>
+ <div class="picture" aria-hidden="true">
+ <div class="orbit"></div><div class="orbit outer"></div>
+ {% for p,cap in [('threads','Where do you go for golden hour?'),('ig','Last light on the coast.') ] %}
+ <div class="print {{p}}">
+  <div class="network">{{mark(p)}}{{'Instagram' if p=='ig' else 'Threads'}}<span>•••</span></div>
+  <svg class="art"><use href="#coast"/></svg>
+  <div class="caption">{{cap}}</div>
+  <div class="done">✓ Published</div>
+ </div>
+ {% endfor %}
+ <div class="original"><svg class="art"><use href="#coast"/></svg><div>Coast.jpg <span>Draft</span></div></div>
+ <div class="clockcard"><div>Scheduled · Lagos</div><strong>18:30</strong><div>Today &nbsp; / &nbsp; WAT</div></div>
+ </div>
+</div>
+<div class="controls">
+ <div class="trackhead"><button id="motion" aria-label="Pause animation">Ⅱ</button><span>Workflow demo</span><span class="hintmove">Scroll or swipe</span><output id="stepno">01 / 04</output></div>
+ <input aria-label="Scrub publishing animation" type="range" id="scrub" min="0" max="300" value="0">
+ <div class="chapters">{% for step in ['Draft','Customize','Schedule','Results'] %}<button type="button">{{step}}</button>{% endfor %}</div>
+</div>
+</div>

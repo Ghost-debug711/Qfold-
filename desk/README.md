@@ -98,10 +98,12 @@ The folded artwork uses local SVG and CSS. The upload area responds to pointer, 
 
 ## Overview
 
-Overview is the signed-in home. The rolling 7 and 28 day views include today in Africa/Lagos. Counts include published and linking destinations grouped by original due date. The comparison uses the preceding equal period. Next 7 days includes today and counts scheduled jobs only. The ring gives all-channel totals. Select a channel to narrow the main chart and inspect a bar for the exact date and amount. Workspace links count posts with at least one matching destination. These are internal queue outcomes, with no audience metrics or new provider permissions. The app never seeds sample data.
+Overview opens from the signed-in home. The rolling 7 and 28 day views include today in Africa/Lagos. Counts include published and linking destinations grouped by original due date. The comparison uses the preceding equal period. Next 7 days includes today and counts scheduled jobs only. The ring gives all-channel totals. Select a channel to narrow the main chart and inspect a bar for the exact date and amount. Workspace links count posts with at least one matching destination. These are internal queue outcomes, with no audience metrics or new provider permissions. The app never seeds sample data.
 
 DM Sans and Manrope variable Latin fonts are served from static/ with their respective SIL Open Font Licenses. No remote font requests are needed.
 
-## Scroll interaction
+## Full-screen homepage
 
-The signed-in Overview uses a code-drawn SVG with 25 repeated folds. CSS scroll timelines drive the rotation and opening angle in static/pulse.css. Native scrolling stays in control. View activity scrolls to the metrics and focuses the period selector. Reduced motion and browsers without timeline support keep the sculpture static. Navigation and data filters use the existing local JavaScript. No animation libraries, video backgrounds or external assets are required.
+After sign-in, Cuefold opens a single-screen animated workflow example. Scroll, swipe vertically, move the range slider, or select a chapter to move in either direction. Play runs once. The reduced-motion preference starts paused and allows direct chapter selection. Open workspace goes to #overview and the wordmark returns to #home. The story is illustrative and performs no publishing or API calls.
+
+Edit the original sunset, example captions and headings in templates/home.html. The visual transitions live in static/story.css. static/story.js synchronizes the CSS animations with playback and input. Fonts are local and no images, videos or animation packages are required.
