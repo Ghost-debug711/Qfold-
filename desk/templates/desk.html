@@ -37,9 +37,37 @@
 {% else %}
 <main>
 <section id="overview">
- <div class="topline">
-  <div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1></div>
-  <a class="new" href="#composer"><span>+</span> New post</a>
+ <div class="runway">
+  <div class="mast">
+   <div class="mast-copy">
+    <p>{{local(now,'%A, %d %B %Y')}} · Lagos</p>
+    <h1>Publishing<br>overview<span>.</span></h1>
+    <div class="mast-actions"><a class="new" href="#composer"><span>+</span> New post</a>
+    <a class="jump" href="#queue" data-filter="scheduled">Planner →</a></div>
+   </div>
+   <svg class="helix" viewBox="0 0 540 420" aria-hidden="true">
+    <defs>
+     <linearGradient id="copper" x1="0" y1="0" x2=".94" y2=".72">
+      <stop stop-color="#fff0c9"/><stop offset=".26" stop-color="#ffae68"/><stop offset=".64" stop-color="#ff6525"/><stop offset="1" stop-color="#923010"/>
+     </linearGradient>
+     <linearGradient id="crease" x2=".25" y2="1">
+      <stop stop-color="#260e0a"/><stop offset=".42" stop-color="#b43a14"/><stop offset="1" stop-color="#ff8c42"/>
+     </linearGradient>
+     <g id="sheet">
+      <path d="M-72 -84H77L40 0H-111Z" fill="url(#copper)" stroke="#ffbf81" stroke-width=".8"/>
+      <path d="M-111 0H40L77 84H-72Z" fill="url(#crease)" stroke="#ec7036" stroke-width=".65"/>
+      <path d="M-111 0H40" stroke="#ffd1a2" stroke-width=".65"/>
+     </g>
+    </defs>
+    <g transform="translate(270 210)">
+     <circle r="185" stroke="#ffffff32" stroke-dasharray="1 8" stroke-width="3" fill="none"/>
+     <g class="rotor">
+     {% for n in range(25) %}<g transform="rotate({{n*10-120}}) translate(103 0)"><g class="blade"><use href="#sheet"/></g></g>{% endfor %}
+     </g>
+    </g>
+   </svg>
+   <button class="down" type="button"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v15M2 10l6 6 6-6"/></svg>View activity</button>
+  </div>
  </div>
  <div class="board">
   <div class="activity">

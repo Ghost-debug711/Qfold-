@@ -61,6 +61,14 @@ with tempfile.TemporaryDirectory() as folder:
             page.wait_for_timeout(1100)
             assert page.inner_text('#volume')=='0'
             page.screenshot(path='/tmp/empty.png')
+            start_transform=page.locator('.rotor').evaluate('(el)=>getComputedStyle(el).transform')
+            page.evaluate('scrollTo(0,180)')
+            page.wait_for_timeout(200)
+            assert start_transform!=page.locator('.rotor').evaluate('(el)=>getComputedStyle(el).transform')
+            page.click('.down')
+            page.wait_for_timeout(900)
+            assert page.locator('.board').bounding_box()['y']<70
+            page.evaluate('scrollTo(0,0)')
             page.click('.new')
             page.fill("[name=ig]", "A study in light.")
             page.fill("[name=threads]", "What catches your eye first?")

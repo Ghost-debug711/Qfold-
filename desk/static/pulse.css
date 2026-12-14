@@ -114,3 +114,52 @@ body[data-tab=overview] main>section:not(#overview),body:not([data-tab=overview]
 }
 #plot:not([data-empty=""])::after{content:attr(data-empty);position:absolute;inset:0;display:grid;place-items:center;color:#d2d6d4;font-size:14px;pointer-events:none}
 #overview .reading strong{min-width:.7em}
+
+/* The stage stays in place only for the short unfolding gesture. */
+.runway{height:auto;margin-bottom:22px}
+.mast{position:sticky;top:86px;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 79% 95%,#48261d,transparent 56%),#131517;color:white;isolation:isolate;height:clamp(360px,36vw,445px)}
+.mast-copy{position:absolute;top:12%;left:5%;z-index:1}
+.mast-copy p{color:#d7d3ce;font-size:14px}
+.mast h1{font:650 clamp(56px,6.1vw,82px)/1 var(--display);letter-spacing:-.075em;margin:18px 0 26px}
+.mast h1 span{color:var(--hot)}
+.mast-actions,.down{display:flex;align-items:center;gap:24px}
+.mast .new{background:var(--hot);color:#171614}
+.mast .new:hover{background:#ffb784}
+.jump{color:#fff;font-weight:600;text-decoration:none}
+.jump:hover{color:var(--hot)}
+.helix{position:absolute;height:100%;width:51%;right:0;top:0;overflow:visible}
+.rotor,.blade{transform-origin:0 0}
+.down{position:absolute;left:5%;bottom:3%;background:none;border:0;padding:0;gap:8px;color:#ccc8c3;font-weight:450}
+.down svg{color:var(--hot)}
+.board{scroll-margin-top:94px}
+@media(max-width:950px){
+ .runway{height:auto;margin-bottom:14px}
+ .mast{top:8px;height:clamp(455px,64svh,565px)}
+ .mast-copy{top:6%;left:7%}
+ .mast h1{font-size:clamp(42px,13vw,60px);margin:10px 0 18px}
+ .mast-copy p{font-size:12px}
+ .helix{height:56%;width:100%;right:-5%;top:42%}
+ .down{bottom:1%;left:6%;font-size:12px}
+ .board{scroll-margin-top:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes winding{from{transform:rotate(-28deg) scale(.94)}to{transform:rotate(86deg) scale(1.08)}}
+ @keyframes openfold{0%{transform:rotate(-30deg) scaleX(.62)}65%{transform:rotate(12deg) scaleX(1)}100%{transform:rotate(43deg) scaleX(.88)}}
+ @keyframes lift{from{transform:translateY(9px);opacity:.86}to{transform:none;opacity:1}}
+ @supports (animation-timeline:scroll()){
+
+  .rotor{animation:winding linear both;animation-timeline:scroll(root);animation-range:0px 315px}
+  .blade{animation:openfold linear both;animation-timeline:scroll(root);animation-range:0px 285px}
+  .board>div,.ops>div{animation:lift linear both;animation-timeline:view();animation-range:entry 0% entry 44%}
+ }
+}
+@media(prefers-reduced-motion:reduce){.runway{height:auto}.mast{position:relative;top:auto}}
+@media(max-width:950px){
+ .helix{top:45%;height:52%}
+}
+@media(max-height:730px) and (max-width:950px){
+ .mast{height:505px}
+}
+@media(min-width:951px) and (max-width:1040px){
+ .mast h1{font-size:56px;margin-block:12px 18px}
+}
