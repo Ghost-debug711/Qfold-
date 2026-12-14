@@ -1,0 +1,1 @@
+ffmpeg -loglevel error -y -i "$1" -vf "select='eq(n,0)+eq(n,12)+eq(n,22)+eq(n,122)+eq(n,180)+eq(n,240)+eq(n,269)+eq(n,324)+eq(n,336)+eq(n,419)+eq(n,456)+eq(n,546)',scale=189:336,tile=4x3" -frames:v 1 /tmp/check.jpg
