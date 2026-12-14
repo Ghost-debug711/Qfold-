@@ -32,6 +32,10 @@ The [dashboard guide](desk/README.md) covers the authenticated Flask app, SQLite
 | TikTok handoff | Copy the caption and download the video for manual posting. QFold does not send it to TikTok. |
 | Provider adapters | See the [dashboard guide](desk/README.md) for platform-specific restrictions. Live publishing has not been verified. |
 
+## Self-hosted Core and future Cloud
+
+The existing app is designed to run on an owner-controlled machine. The planned **QFold Core** release keeps the usable dashboard, scheduler and dry run self-hostable. **QFold Cloud** would be optional managed hosting and is not available today. See the [Core and Cloud boundary](docs/CORE-AND-CLOUD.md) for the release checks.
+
 ## Verify and contribute
 
 Run the focused dry-run tests and optional browser suite in [Verification](docs/VERIFICATION.md). See [Contributing](CONTRIBUTING.md), [Roadmap](ROADMAP.md), [Security](SECURITY.md) and [Changelog](CHANGELOG.md). The [release checklist](docs/RELEASE-CHECKLIST.md) explains how test results and asset rights are recorded.
