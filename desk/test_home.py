@@ -38,7 +38,21 @@ def test_landing(sample, width, height):
     tab.click(".qbar [data-lab]")
     assert tab.input_value("#labStep") == "0"
     tab.click(".labHead .exit")
+    tab.click("#qplay")
+    tab.wait_for_function("document.querySelector('#qfeature').currentTime>.1")
+    tab.click("#qplay")
+    tab.click(".qlead [data-workflow]")
+    tab.wait_for_function("document.querySelector('#qrecord video').currentTime>.1")
+    tab.wait_for_timeout(300)
+    assert 26 < tab.locator('#qrecord video').evaluate('v=>v.duration') < 28
+    assert tab.locator('#qrecord video').bounding_box()['height'] > height * .67
+    tab.click("#qrecord button")
+    tab.click('[data-hero="2"]')
+    assert tab.inner_text('#qposttype') == "TikTok handoff"
     tab.click(".qlead [data-jump]")
+    tab.fill("#qcopy", "Save the latte clip for Saturday.")
+    assert tab.inner_text('#qmanual') == 'Save the latte clip for Saturday.'
+    tab.click('[data-feed="0"]')
     tab.fill("#qcopy", "Save this recipe.")
     tab.click('[data-feed="1"]')
     tab.fill("#qcopy", "₦" * 200)
@@ -49,9 +63,17 @@ def test_landing(sample, width, height):
     assert tab.inner_text("#qcaption") == "Save this recipe."
     tab.fill("#qtime", "21:06")
     tab.click("#qsave")
-    assert tab.locator("[data-clock]").all_inner_texts() == ["9:06 PM WAT"] * 2
+    assert tab.locator("[data-clock]").all_inner_texts() == ['9:06 PM WAT'] * 3
     tab.click("#qconfirm")
     tab.click("#qconfirm")
+    tab.click("#qhandoff")
+    assert tab.inner_text("#qhandofftime") == "9:06 PM"
+    assert tab.inner_text("#qmanual") == "Save the latte clip for Saturday."
+    tab.click("#qgrab")
+    tab.wait_for_function("document.querySelector('#qcopyinfo').textContent.startsWith('Caption ')")
+    with tab.expect_download() as action:
+        tab.click(".qpacket a[download]")
+    assert action.value.path().read_bytes() == (preview.HERE / "static/latte.mp4").read_bytes()
     tab.click("#qerror")
     assert tab.inner_text("#qresult") == "Reconnect"
     assert "Instagram is already published" in tab.inner_text(".qnotice")

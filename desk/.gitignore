@@ -76,3 +76,10 @@
 !static/creator.webp
 !test_home.py
 !HOMEPAGE.md
+
+!record_workflow.py
+!static/latte.mp4
+!static/workflow.mp4
+!static/pour.webp
+
+!build_recipe.sh

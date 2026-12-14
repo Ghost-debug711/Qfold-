@@ -130,7 +130,7 @@ DM Sans and Manrope variable Latin fonts are served from static/ with their resp
 
 ## Homepage and sunset tour
 
-The main page uses normal scrolling. **Try a post** opens the inline demo with separate captions, a Friday schedule in Lagos and a simulated connection failure. **Watch the film** plays a one-minute example. **How it works** has six selectable clips. The channel guide, agent examples, inbox and two device walkthroughs follow. **Open demo** in the portable version launches the full practice workspace.
+The main page uses normal scrolling. Select a platform on the creator video to preview its caption. **Try this post** opens the interactive demo with Instagram, Threads and TikTok, a Friday schedule in Lagos, a simulated connection failure and a manual handoff. **Watch demo** shows a 27-second capture of the mobile app using a temporary owner and simulated delivery. The device section includes the one-minute creator film. **How it works** has six selectable clips. The channel guide, agent examples, inbox and two device walkthroughs follow. **Open demo** in the portable version launches the full practice workspace.
 
 Choose **Play guided tour** to open the full-height version with eleven sections. In free scroll the nearest video plays, and the viewer controls when to move on. The two rows under the hero move in opposite directions. Tap an item to explore an example or read about X access. Pause motion stops the rows. The Devices section includes a desktop and phone walkthrough with MP4 downloads. Both are recordings of earlier versions of the workspace.
 

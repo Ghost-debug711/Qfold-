@@ -9,6 +9,9 @@ HERE = Path(__file__).resolve().parent
 CLIPS = ("connect", "compose", "captions", "check", "plan", "delegate", "deliver")
 MEDIA = {
     "day.mp4": "video/mp4",
+    "latte.mp4": "video/mp4",
+    "workflow.mp4": "video/mp4",
+    "pour.webp": "image/webp",
     "creator.webp": "image/webp",
     **{name + ".mp4": "video/mp4" for name in (*CLIPS, "wide", "tour")},
     **{name + "-poster.jpg": "image/jpeg" for name in CLIPS},

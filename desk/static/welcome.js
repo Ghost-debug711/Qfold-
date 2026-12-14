@@ -44,20 +44,26 @@
  all('.qwrap').forEach(el=>{el.classList.add('qcome');appear.observe(el);el.addEventListener('focusin',()=>el.classList.add('visible'))})
  // Compose, review and simulate one sample without touching private media.
  const copy=$('#qcopy'),time=$('#qtime'),notice=$('.qnotice')
- const seed=[copy.value,'Lagos, would you pay ₦6,000 for an iced latte or are you making it at home?']
+ const seed=[copy.value,'Lagos, would you spend ₦6,000 on a latte or make this at home?','My two-ingredient iced latte. Try it with oat milk too! #CoffeeTok']
  let caps=seed.slice(),feed=0,saved=false,scheduled=false,problem=false
  function inform(text,bad=false){notice.textContent=text;notice.classList.toggle('bad',bad)}
- function count(i){return i?new TextEncoder().encode(caps[i]).length:Array.from(caps[i]).length}
+ function count(i){return i===1?new TextEncoder().encode(caps[i]).length:Array.from(caps[i]).length}
  function ready(){
-  const invalid=caps.findIndex((c,i)=>count(i)>(i?500:2200)||i&&(c.match(/https?:\/\/\S+/gi)||[]).length>5)
-  if(invalid>=0){showFeed(invalid);inform('Check the '+(invalid?'Threads caption. Use up to 500 bytes and five links.':'Instagram caption. Use up to 2,200 characters.'),true);return false}
+  const invalid=caps.findIndex((c,i)=>count(i)>(i===1?500:2200)||i===1&&(c.match(/https?:\/\/\S+/gi)||[]).length>5)
+  if(invalid>=0){showFeed(invalid);inform('Check the '+(invalid===1?'Threads caption. Use up to 500 bytes and five links.':(invalid===2?'TikTok':'Instagram')+' caption. Use up to 2,200 characters.'),true);return false}
   if(!time.value){inform('Select a Lagos time for the sample post.',true);time.focus();return false}
   return true
  }
  function update(){
-  $('#qcount').textContent=count(feed)+(feed?' / 500 bytes':' / 2,200')
-  $('#qcaption').textContent=caps[feed]||'Photo without a caption'
-  $('#qlabel').textContent=(feed?'Threads':'Instagram')+' caption'
+  $('#qcount').textContent=count(feed)+(feed===1?' / 500 bytes':' / 2,200')
+  $('#qcaption').textContent=caps[feed]||'Video without a caption'
+  $('#qlabel').textContent=['Instagram','Threads','TikTok'][feed]+' caption'
+  $('#qmanual').textContent=caps[2]||'No caption added'
+  $('#qfirst').textContent=caps[feed]
+  $('#qgrab').disabled=!caps[2].trim()
+  $('#qcopyinfo').textContent='Try the sample file. Nothing posts from this page.'
+  $('#qposttype').textContent=['Instagram Reel','Threads video','TikTok handoff'][feed]
+  press('[data-hero]',all('[data-hero]')[feed])
   for(const el of all('[data-preview]'))el.hidden=Number(el.dataset.preview)!==feed
  }
  function showFeed(i){
@@ -65,7 +71,13 @@
  }
  all('[data-feed]').forEach((b,i)=>b.onclick=()=>showFeed(i))
  copy.oninput=()=>{caps[feed]=copy.value;saved=false;update();inform('Editing a sample. No account is connected.')}
- time.oninput=()=>{saved=false}
+ function stamp(){
+  const [hr,min]=time.value.split(':').map(Number)
+  const value=time.value?(hr%12||12)+':'+String(min).padStart(2,'0')+(hr<12?' AM':' PM'):'Time pending'
+  $('#qhour').textContent=$('#qhandofftime').textContent=value
+  all('[data-clock]').forEach(el=>el.textContent=value+' WAT')
+ }
+ time.oninput=()=>{saved=false;stamp()}
  function stage(i){
   press('[data-stage]',all('[data-stage]')[i])
   all('.qstep').forEach((el,n)=>el.hidden=n!==i)
@@ -77,9 +89,8 @@
  function reviewDraft(){
   if(!ready()){stage(0);return}
   stage(1)
-  const [hr,min]=time.value.split(':').map(Number)
-  all('[data-clock]').forEach(el=>el.textContent=(hr%12||12)+':'+String(min).padStart(2,'0')+(hr<12?' AM':' PM')+' WAT')
-  $('#qreview').textContent=scheduled?'Both posts are queued. Open Results to simulate delivery.':'Check each caption, then confirm the sample schedule. Both times are in Lagos.'
+  stamp()
+  $('#qreview').textContent=scheduled?'Two automatic posts and one manual handoff are queued.':'Check each caption before confirming. TikTok needs a final tap in its app.'
   $('#qconfirm').textContent=scheduled?'Simulate delivery':'Confirm schedule'
   inform(scheduled?'Scheduled in this demo only.':'Draft saved locally for this session. Nothing is queued.')
  }
@@ -99,7 +110,7 @@
  all('[data-peek]').forEach((b,i)=>b.onclick=()=>{showFeed(i);if(innerWidth<=760)$('.qpreview').scrollIntoView({block:'nearest'})})
  $('#qedit').onclick=()=>{compose();copy.focus({preventScroll:true})}
  $('#qerror').onclick=()=>{problem=!problem;result()}
- $('#qreset').onclick=()=>{caps=seed.slice();time.value='20:00';saved=scheduled=problem=false;showFeed(0);compose()}
+ $('#qreset').onclick=()=>{caps=seed.slice();time.value='20:00';stamp();saved=scheduled=problem=false;showFeed(0);compose()}
  all('[data-stage]').forEach((b,i)=>b.onclick=()=>{
   if(!i){compose();return}
   if(!saved){compose();inform('Save your draft first to see it in Planner.',true);return}
@@ -107,26 +118,82 @@
   result()
  })
  showFeed(0)
+ const feature=$('#qfeature'),play=$('#qplay'),bar=$('.qstoryline i')
+ const toggle=()=>feature.paused?feature.play().catch(()=>{}):feature.pause()
+ play.onclick=toggle
+ feature.onplay=()=>{play.classList.add('playing');play.setAttribute('aria-label','Pause recipe')}
+ feature.onpause=()=>{play.classList.remove('playing');play.setAttribute('aria-label','Play recipe')}
+ feature.ontimeupdate=()=>bar.style.width=(100*feature.currentTime/(feature.duration||9))+'%'
+ new IntersectionObserver(([entry])=>{if(!entry.isIntersecting)feature.pause()}).observe(feature)
+ all('[data-hero]').forEach((b,i)=>b.onclick=()=>{
+  showFeed(i)
+  if(!reduce.matches)$('#qfirst').animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:320})
+ })
+ $('#qgrab').onclick=async()=>{
+  const report=$('#qcopyinfo')
+  report.textContent='Copying…'
+  try{
+   await navigator.clipboard.writeText(caps[2])
+   report.textContent='Caption copied. Save the clip and finish in TikTok.'
+  }catch{
+   getSelection().selectAllChildren($('#qmanual'))
+   report.textContent='Caption selected. Use Copy on your device.'
+  }
+ }
+ $('#qhandoff').onclick=()=>{
+  showFeed(2)
+  $('.qpacket').scrollIntoView({block:'center',behavior:reduce.matches?'instant':'smooth'})
+  $('#qgrab').focus({preventScroll:true})
+ }
+ const record=document.getElementById('qrecord'),demo=record.querySelector('video')
+ const cues=[[0,'Choose the video and three channels.'],[4,'Write a caption for each audience.'],[9.8,'Set Friday at 8 PM in Lagos.'],[12,'Review the draft and confirm.'],[15.8,'QFold queues three destinations.'],[18.4,'Time jump · Two simulated posts, one handoff.'],[22,'Copy the caption. Download the MP4.'],[25.4,'Finish in TikTok, then confirm in Planner.']]
+ demo.ontimeupdate=()=>{record.querySelector('p').textContent=cues.filter(([start])=>demo.currentTime>=start).at(-1)[1]}
+ all('[data-workflow]').forEach(b=>b.onclick=()=>{
+  feature.pause();preview.pause();record.showModal();demo.currentTime=0;demo.ontimeupdate();demo.play().catch(()=>{})
+ })
+ record.querySelector('button').onclick=()=>record.close()
+ record.onclose=()=>demo.pause()
+ $('.qlength').textContent='0:27'
  const reel=document.getElementById('qcinema'),short=reel.querySelector('video'),preview=$('.qplayer video')
- let step=0,inside=false
+ let step=0,pauseTimer
  const chapters=all('[data-clip]'),videos=Array.from(scene.querySelectorAll('.chapter video'))
- function clip(i,manual){
+ function clip(i){
+  clearTimeout(pauseTimer)
   step=i
   const v=videos[[0,1,2,3,4,6][i]] // The optional agent chapter has a separate section.
   chapters.forEach((b,k)=>b.setAttribute('aria-expanded',String(k===i)))
   preview.pause();preview.poster=v.poster;preview.src=v.getAttribute('src')
   preview.setAttribute('aria-label',v.getAttribute('aria-label'))
-  if(manual)$('.qplayer').scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'})
-  if(manual||inside&&!reduce.matches)preview.play().catch(()=>{})
+  $('.qplayer').scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'})
+  preview.play().catch(()=>{})
  }
- chapters.forEach((b,i)=>b.onclick=()=>clip(i,true))
- $('#qnext').onclick=()=>clip((step+1)%chapters.length,true)
- new IntersectionObserver(([e])=>{
-  inside=e.isIntersecting
-  if(!inside||!active()||document.querySelector('dialog[open]'))preview.pause()
-  else if(!reduce.matches&&!preview.ended)preview.play().catch(()=>{})
- },{threshold:.45}).observe(preview)
- $('[data-reel]').onclick=()=>{reel.showModal();short.currentTime=0;short.play().catch(()=>{})}
+ chapters.forEach((b,i)=>b.onclick=()=>clip(i))
+ $('#qnext').onclick=()=>clip((step+1)%chapters.length)
+ // A queued exit notification can arrive after a new chapter was selected.
+ // Recheck the current viewport before pausing during a scroll.
+ new IntersectionObserver(entries=>{
+  clearTimeout(pauseTimer)
+  const last=entries[entries.length-1]
+  if(!last.isIntersecting){
+   pauseTimer=setTimeout(()=>{
+    const box=preview.getBoundingClientRect()
+    if(box.bottom<=0||box.top>=innerHeight||!active())preview.pause()
+   },300)
+  }else if(last.intersectionRatio>=.45&&active()&&!document.hidden&&!reduce.matches&&
+            !preview.ended&&!document.querySelector('dialog[open]'))preview.play().catch(()=>{})
+ },{threshold:[0,.45]}).observe(preview)
+ const film=short.getAttribute('src')
+ function screen(recipe){
+  feature.pause();preview.pause()
+  short.src=recipe?feature.getAttribute('src'):film
+  short.poster=recipe?feature.poster:$('.qhandle img').src
+  const title=recipe?'Coconut iced latte':'Creator Day'
+  reel.querySelector('strong').textContent=title
+  reel.setAttribute('aria-label',title)
+  reel.showModal();short.currentTime=0;short.play().catch(()=>{})
+ }
+ $('[data-reel]').onclick=()=>screen(false)
+ $('#qwatch').onclick=()=>screen(true)
  reel.querySelector('button').onclick=()=>reel.close()
  reel.onclose=()=>short.pause()
  all('[data-screen]').forEach(b=>b.onclick=()=>scene.querySelector('[data-format="'+b.dataset.screen+'"]').click())
@@ -149,16 +216,16 @@
   if(e.key==='Escape'&&!document.querySelector('dialog[open]')){menuState(false);leave()}
  })
  window.addEventListener('hashchange',()=>{leave();schedule()})
- document.addEventListener('visibilitychange',()=>{if(document.hidden){short.pause();preview.pause()}})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){short.pause();demo.pause();feature.pause();preview.pause()}})
  for(const b of all('[data-network]'))b.onclick=()=>{
   press('[data-network]',b)
   all('[data-guide]').forEach(g=>g.hidden=g.dataset.guide!==b.dataset.network)
   if(innerWidth<=760)$('.qdescriptions').scrollIntoView({block:'nearest',behavior:reduce.matches?'instant':'smooth'})
  }
  const requests=[
-  ['Schedule draft #12 for Instagram and Threads tomorrow at 8 PM Lagos time.','I checked the saved draft and its two destinations. Both are queued for tomorrow at 8 PM WAT.','2 scheduled','Scheduling access · Prepare the media in Compose before asking your agent.'],
+  ['Schedule my latte video on Instagram and Threads for Friday at 8 PM Lagos time.','I checked draft #12. Instagram and Threads are queued for Friday at 8 PM WAT.','2 scheduled','Scheduling access · Prepare the media in Compose before asking your agent.'],
   ['Did both versions of the latte post go out?','Instagram is published. Threads needs a new connection. Open Accounts to reconnect it.','1 needs attention','Scheduling access · Results come from the status of each destination.'],
-  ['Remind me when my TikTok video is ready.','Your 10:15 AM handoff is ready. Open Planner to download the video and copy your caption. Finish in TikTok.','Manual handoff','Reminder access · Configure a recurring check and notifications in your external agent.']
+  ['Remind me when my TikTok video is ready.','Your 8 PM latte video is ready. Open Planner to download the video and copy your caption. Finish in TikTok.','Manual handoff','Reminder access · Configure a recurring check and notifications in your external agent.']
  ]
  function ask(i){
   press('[data-ask]',all('[data-ask]')[i])
