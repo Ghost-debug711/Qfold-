@@ -1,8 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cuefold · Publishing</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cuefold · Publishing</title><link rel="stylesheet" href="/static/desk.css"><script defer src="/static/desk.js"></script><link rel="stylesheet" href="/static/pulse.css"><script defer src="/static/pulse.js"></script></head><body>
 {% macro csrf() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
 {% macro revision(row) %}{{csrf()}}<input type="hidden" name="revision" value="{{row.revision}}">{% endmacro %}
 {% macro mark(p) %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-{% if p=='ig' %}<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.1"/>
+{% if p=='overview' %}<rect x="3" y="3" width="7" height="10" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><path d="M3 17h7v4H3z"/>
+{% elif p=='ig' %}<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.1"/>
 {% elif p=='threads' %}<path d="M20 8C19 4 16 2 12 2 6 2 3 6 3 12s3 10 9 10c9 0 12-10 1-10-6 0-6 6-1 6 5 0 6-15-3-10"/>
 {% elif p=='x' %}<path d="M3 3h5L21 21h-5zM20 3l-7 8M4 21l7-8"/>
 {% elif p=='tt' %}<path d="M14 3h2q1 5 5 5v3l-5-1v6a6 6 0 1 1-6-6v3a3 3 0 1 0 3 3V3Z"/>
@@ -27,7 +28,7 @@
 {% for n in range(6) %}<g class="leaf l{{n}}"><use href="#leaf" x="{{(5-n)*16}}" y="{{(5-n)*3}}"/></g>{% endfor %}
 </g></svg>{% endmacro %}
 <header><strong><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M2 16 15 3h15L17 16l13 13H15Z"/><path class="fold" d="M2 16h15l13 13H15z"/></svg>Cuefold</strong>{% if not login %}
-<nav>{% for key,title in [('composer','Compose'),('queue','Planner'),('connections','Connections')] %}<a href="#{{key}}">{{mark(key)}}{{title}}</a>{% endfor %}</nav>
+<nav>{% for key,title in [('overview','Overview'),('composer','Compose'),('queue','Planner'),('connections','Accounts')] %}<a href="#{{key}}">{{mark(key)}}{{title}}</a>{% endfor %}</nav>
 <time id="clock"></time><b class="{{'live' if live}}">{{'Live' if live else 'Dry run'}}</b>
 <form method="post" action="/logout">{{csrf()}}<button>Sign out</button></form>{% endif %}</header>
 {% for msg in get_flashed_messages() %}<aside role="alert">{{msg}} <button type="button" id="dismiss">Dismiss</button></aside>{% endfor %}
@@ -35,6 +36,36 @@
 <div class="gate"><div class="cover">{{sculpture()}}</div><form class="access panel" method="post">{{csrf()}}<small>Private workspace</small><h1>Owner access</h1><label>Passphrase<input type="password" name="password" autocomplete="current-password" required></label><button class="primary">Open Cuefold →</button></form></div>
 {% else %}
 <main>
+<section id="overview">
+ <div class="topline">
+  <div><p>{{local(now,'%A, %d %B %Y')}} · Lagos</p><h1>Overview</h1></div>
+  <a class="new" href="#composer"><span>+</span> New post</a>
+ </div>
+ <div class="board">
+  <div class="activity">
+   <div class="row"><h2>Publishing activity</h2><select id="range" aria-label="Date range"><option value="7">Last 7 days</option><option value="28">Last 28 days</option><option value="-7">Next 7 days</option></select></div>
+   <div class="reading"><strong id="volume">0</strong><div><span id="metric"></span><small id="delta"></small></div></div>
+   <div id="plot" aria-label="Channel deliveries by Lagos due date"></div>
+   <div id="axis"></div>
+   <div class="row legend"><span id="interval"></span><output id="point"></output></div>
+  </div>
+  <div class="mix">
+   <div class="row"><h2>Channel mix</h2><button id="all" hidden>Show all</button></div>
+   <div class="distribution">
+    <div class="ring"><svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="67" pathLength="100"/>{% for p in names %}<circle class="slice {{p}}" cx="80" cy="80" r="67" pathLength="100" stroke-dasharray="0 100"/>{% endfor %}</svg>
+     <div><strong id="aggregate">0</strong><small>Total</small></div>
+    </div>
+    <div id="key">{% for p,name in names.items() %}<button class="{{p}}" data-key="{{p}}" aria-pressed="false"><i></i>{{mark(p)}}{{name}}<b>0</b></button>{% endfor %}</div>
+   </div>
+  </div>
+ </div>
+ <div class="ops">
+  <div class="work"><div class="row"><h2>Up next</h2><a href="#queue" data-filter="scheduled">Open planner →</a></div><div id="upcoming"></div></div>
+  <div class="work"><h2>Workspace</h2>
+  {% for key,title in [('draft','Drafts'),('attention','Needs attention'),('scheduled','Scheduled')] %}<a class="stat" data-filter="{{key}}" href="#queue">{{title}}<b>0</b> →</a>{% endfor %}</div>
+ </div>
+ <p class="foot">{{'Dry run · Simulated deliveries.' if not live else 'Live publishing.'}} Each destination counts once, grouped by scheduled date in Lagos. Workspace totals count posts.</p>
+</section>
 <section id="composer">
 <div class="heading"><h1>{{'Edit post' if edit else 'New post'}}</h1><button id="review" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Preview</button></div>
 <form action="/draft" method="post" enctype="multipart/form-data" class="panel">
@@ -70,7 +101,7 @@
 {% for group in [true,false] %}
 
 {% for row in posts if (row.jobs|rejectattr('state','in',['published','cancelled'])|list|length>0)==group %}
-<article class="panel" id="post{{row.id}}" data-day="{{local(row.due,'%Y-%m-%d') if row.due else ''}}" data-active="{{'yes' if group else 'no'}}">
+<article class="panel" id="post{{row.id}}" data-due="{{row.due or 0}}" data-day="{{local(row.due,'%Y-%m-%d') if row.due else ''}}" data-active="{{'yes' if group else 'no'}}">
 <div class="dateline">{{local(row.due,'%a, %d %b %Y')}}</div>
 <small class="number">#{{'%03d'%row.id}} · {{media(row.asset)}}</small>
 <h2>{{local(row.due,'%H:%M WAT') if row.due else 'No time selected'}}</h2>

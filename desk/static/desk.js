@@ -72,8 +72,9 @@ if(fileInput){
  proof.onclose=()=>proof.querySelector('#sample').replaceChildren()
  function route(){
   const id=location.hash.slice(1)
-  const tab=id==='connections'?id:id==='queue'||id.startsWith('post')?'queue':'composer'
+  const tab=(!id||id==='overview')?'overview':id==='connections'?id:id==='queue'||id.startsWith('post')?'queue':'composer'
   document.body.dataset.tab=tab
+  if(tab==="overview")document.dispatchEvent(new Event("overview"))
   document.querySelectorAll('nav a').forEach(a=>{
    if(a.hash==='#'+tab)a.setAttribute('aria-current','location')
    else a.removeAttribute('aria-current')
@@ -151,6 +152,11 @@ if(fileInput){
  document.querySelector('#reset').onclick=()=>{resetFilters();draw()}
  document.querySelector('#today').onclick=()=>{start=monday(today());selected=iso(today());draw()}
  for(const [id,dir] of [['prev',-1],['next',1]])document.getElementById(id).onclick=()=>{start+=dir*7*dayMs;selected=iso(start);draw()}
+ document.querySelectorAll('[data-filter]').forEach(a=>a.onclick=()=>{
+  resetFilters()
+  statusSelect.value=a.dataset.filter
+  draw()
+ })
  platform.onchange=statusSelect.onchange=draw
  draw()
  route()
@@ -164,6 +170,7 @@ if(fileInput){
    const updated=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('#entries')
    if(!entries.contains(document.activeElement)&&![...entries.querySelectorAll('[name=link]')].some(el=>el.value)&&updated.innerHTML!==entries.innerHTML){
     entries.replaceChildren(...updated.childNodes)
+    document.dispatchEvent(new Event("overview"))
     draw()
    }
    refresh.textContent='Updated ✓'

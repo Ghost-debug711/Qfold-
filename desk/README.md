@@ -95,3 +95,9 @@ Compose, Planner and Connections share one page. Switching navigation tabs prese
 Workflow references reviewed during design include [Buffer Publish](https://buffer.com/publish) and [Hootsuite Publishing](https://www.hootsuite.com/platform/publishing). Neither service receives app data.
 
 The folded artwork uses local SVG and CSS. The upload area responds to pointer, keyboard focus and scroll. The planner uses view timelines when supported. Browsers without scroll timelines keep the regular layout. Reduced motion disables transitions and animations. The browser smoke test checks this preference and captures /tmp/access.png before entering credentials.
+
+## Overview
+
+Overview is the signed-in home. The rolling 7 and 28 day views include today in Africa/Lagos. Counts include published and linking destinations grouped by original due date. The comparison uses the preceding equal period. Next 7 days includes today and counts scheduled jobs only. The ring gives all-channel totals. Select a channel to narrow the main chart and inspect a bar for the exact date and amount. Workspace links count posts with at least one matching destination. These are internal queue outcomes, with no audience metrics or new provider permissions. The app never seeds sample data.
+
+DM Sans and Manrope variable Latin fonts are served from static/ with their respective SIL Open Font Licenses. No remote font requests are needed.

@@ -22,3 +22,7 @@
 !static/desk.js
 !migrations/
 !migrations/*.sql
+!static/*.woff2
+!static/*-OFL.txt
+!static/pulse.js
+!static/pulse.css

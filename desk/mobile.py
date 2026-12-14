@@ -57,6 +57,11 @@ with tempfile.TemporaryDirectory() as folder:
             page.screenshot(path="/tmp/access.png")
             page.fill("[type=password]", password)
             page.click(".primary")
+            page.wait_for_selector('#overview')
+            page.wait_for_timeout(1100)
+            assert page.inner_text('#volume')=='0'
+            page.screenshot(path='/tmp/empty.png')
+            page.click('.new')
             page.fill("[name=ig]", "A study in light.")
             page.fill("[name=threads]", "What catches your eye first?")
             page.locator("#composer h1").click()
@@ -106,6 +111,14 @@ with tempfile.TemporaryDirectory() as folder:
             desktop.wait_for_timeout(1100)
             desktop.screenshot(path="/tmp/desktop.png",full_page=True)
             assert desktop.locator(".scheduled").count()==2
+            desktop.select_option("#range","-7")
+            desktop.wait_for_timeout(1150)
+            assert desktop.inner_text('#volume')=='2'
+            desktop.click('#key .threads')
+            desktop.wait_for_timeout(1150)
+            assert desktop.inner_text('#volume')=='1'
+            desktop.click('#upcoming a')
+            desktop.wait_for_selector('#queue article')
             desktop.emulate_media(reduced_motion="reduce")
             desktop.reload()
             assert desktop.evaluate("document.getAnimations().length")==0
