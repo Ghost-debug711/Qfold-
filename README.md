@@ -1,41 +1,43 @@
 # QFold
 
-A private social publishing workspace, creator demo and collection of original launch films for SG LABZ. The server starts in dry-run mode. Live publishing has not been verified. No account credentials or production data are included.
+QFold is a self-hosted, single-owner workspace for preparing and scheduling social posts. Write a caption for each channel, review what will be sent, and see the result for each destination. Start in dry-run mode to try the workflow without connecting an account or posting anything.
 
-![Creator homepage](showcase/QFold-Homepage.jpg)
+[Watch the 27-second mobile walkthrough](showcase/QFold-Workflow-27s.mp4) · [See the homepage](showcase/QFold-Homepage.jpg) · [Read the sample workflow](desk/HOMEPAGE.md)
 
-## Start here
+## Why QFold
 
-- [Dashboard setup, provider documentation and deployment](desk/README.md)
-- [Homepage and sample workflow](desk/HOMEPAGE.md)
-- [27-second mobile screen recording](showcase/QFold-Workflow-27s.mp4)
-- [Mobile homepage](showcase/QFold-Homepage-Phone.jpg) and [TikTok handoff](showcase/QFold-Handoff-Phone.jpg)
+A post can succeed on one channel and need attention on another. QFold keeps those outcomes separate. The included sample lets you simulate a successful delivery and an expired connection, then see what needs your attention without losing the successful result. The private app separates the editor from the job worker so the browser does not have to stay open while jobs are due.
 
-For a local sample on a trusted network with Python 3.12 installed, run the following from the repository root.
+## Try it without an account
+
+On Linux with Python 3.12 and venv, start from a checkout:
 
 ```sh
 cd desk
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python preview.py --serve
+.venv/bin/python preview.py
 ```
 
-Open http://127.0.0.1:3000/ on that machine. The preview listens on all interfaces. It uses only examples. Run `preview.py` without arguments to build the portable HTML pages. For the private owner app, follow the separate dashboard setup above. The two MP4 files at the root are used by the sample gallery.
+Open the generated `QFold.html` from the repository root. The portable preview uses sample data and does not run the scheduler or publish. Start with **Try this post**, give Instagram and Threads different captions, and simulate delivery. The built-in alternative `preview.py --serve` binds to all interfaces on port 3000; only use it on a trusted network. It is not a production server.
 
-## Creative projects
+## Use the workspace
 
-| Folder | Contents |
+The [dashboard guide](desk/README.md) covers the authenticated Flask app, SQLite queue, separate Python worker, media tooling and deployment. Run the workspace in dry-run mode first and leave provider credentials blank. QFold is single-owner and single-host. It is not a multi-tenant service.
+
+| Workflow | What is available |
 | --- | --- |
-| [crew](crew/README.md) | Latest 30- and 60-second product ads with notification companions and mobile encodes |
-| [extended](extended/README.md) | Creator Day film and original Off at Six remix |
-| [q3](q3/README.md) | Off at Six and interactive creator demo |
-| [q2](q2/README.md) | One Drop and interactive product study |
-| [foldfilm](foldfilm/README.md) | After Hours in widescreen, vertical and short cuts |
-| [film](film/README.md) | SG LABZ studio teaser, The Work Behind the Frame, and social captions |
-| [showcase](showcase/) | Product screenshots, recorded walkthroughs, design study and previous homepage concepts |
+| Draft, preview and schedule | Separate channel captions and destinations; review before confirming the schedule. |
+| Dry-run delivery | Simulated results, history and follow-up without connecting an account. |
+| TikTok handoff | Copy the caption and download the video for manual posting. QFold does not send it to TikTok. |
+| Provider adapters | See the [dashboard guide](desk/README.md) for platform-specific restrictions. Live publishing has not been verified. |
 
-Each project has its own build notes. To regenerate the sample recipe, run `python music.py` inside crew before running `bash build_recipe.sh` inside desk. The recipe and the original music are already embedded in the rendered sample video. Artwork, synthetic content and simulated account activity are for demonstrations.
+## Verify and contribute
 
-## History and privacy
+Run the focused dry-run tests and optional browser suite in [Verification](docs/VERIFICATION.md). See [Contributing](CONTRIBUTING.md), [Roadmap](ROADMAP.md), [Security](SECURITY.md) and [Changelog](CHANGELOG.md). The [release checklist](docs/RELEASE-CHECKLIST.md) explains how test results and asset rights are recorded.
 
-Early commits labeled “Import snapshot” preserve development versions from the project archives. Import dates record when the archives were committed. The current app is in desk. Older names in the history and showcase are design iterations. This repository is public. The owner dashboard, deployment settings and live media must remain private. Never commit owner uploads, environment secrets, databases, account tokens or live logs. Intermediate renders, local state, build caches and duplicate packaging archives are excluded.
+The source repository is public. Keep the authenticated owner app, credentials, media uploads and runtime data private. The software currently has no declared project-wide open-source license; do not assume this applies to the campaign films, fonts, or other assets. See the [rights notes](docs/LICENSING.md).
+
+## Project history and creative archive
+
+The application is in [desk](desk/). Earlier archive imports retain source and design iterations; their commit timestamps are import dates, not the original development dates. The [creative archive](docs/SHOWCASE.md) contains campaign studies, screenshots and demos. It is separate from the scheduler's feature claims and is not evidence of live provider use.
