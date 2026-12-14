@@ -38,4 +38,4 @@ Each project has its own build notes. To regenerate the sample recipe, run `pyth
 
 ## History and privacy
 
-Early commits labeled “Import snapshot” preserve development versions from the project archives. Import dates record when the archives were committed. The current app is in desk. Older names in the history and showcase are design iterations. Keep this repository private. Never commit owner uploads, environment secrets, databases, account tokens or live logs. Intermediate renders, local state, build caches and duplicate packaging archives are excluded.
+Early commits labeled “Import snapshot” preserve development versions from the project archives. Import dates record when the archives were committed. The current app is in desk. Older names in the history and showcase are design iterations. This repository is public. The owner dashboard, deployment settings and live media must remain private. Never commit owner uploads, environment secrets, databases, account tokens or live logs. Intermediate renders, local state, build caches and duplicate packaging archives are excluded.
