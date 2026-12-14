@@ -21,6 +21,14 @@ Tested runtime tree at `c9306871a4a9968cc1ab82aecb7c4710d4810854` on Linux with 
 
 This evidence applies to the existing checkout with its demo asset set. A smaller rights-cleared distribution must be tested again with its final assets.
 
+## Browser and independent worker evidence for the MIT candidate
+
+On 14 December 2026, the separately packaged QFold Core MIT release candidate was freshly extracted and every file checked against its manifest. Archive SHA-256: `1a220232cca2c1e82fc418a42a7ec2d0be72e07e0900d7ad05166e4e9fad67e2`. The candidate uses original synthetic media rather than the repository’s campaign archive.
+
+- **Browser:** `test_home.py` passed all 3 cases (desktop, mobile-sized Chromium, and offline portable demo) in 14.38 seconds with Google Chrome for Testing Headless Shell 151.0.7922.34 on Linux.
+- **Independent worker:** `mobile.py` exited successfully using separate local Gunicorn and worker processes. With the viewport set to 390 px and the browser set to New York time, it verified the Lagos schedule. After the test made the jobs due and closed the browser tab, the worker recorded two simulated publications in temporary SQLite. Gunicorn’s optional control server logged a permission warning; the site and worker scenario still passed.
+- **Scope:** this is evidence for the exact candidate and a simulated workflow. It does not establish live provider publishing, testing on a physical phone, or a public release.
+
 ## Browser checks
 
 With Python Playwright and a working system Chromium executable named `chromium`:
